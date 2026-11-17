@@ -159,7 +159,6 @@ class promocaoController {
                      "Nada foi gravado."
             });
         }
-    }
 
     // POST /promocoes/encerrar  (JSON { id })
     async encerrar(req, res) {
@@ -198,5 +197,5 @@ class promocaoController {
         res.send({ ok: true, itens: itens });
     }
 }
-
+}
 module.exports = promocaoController;
