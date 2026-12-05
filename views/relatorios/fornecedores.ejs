@@ -1,0 +1,113 @@
+<%- include('partials/topo', {
+      titulo: 'Lista de fornecedores',
+      subtitulo: 'Fornecedores cadastrados, com as categorias de produtos que já entregaram.'
+    }) %>
+
+<%
+  function nomeDe(lista, id, padrao) {
+    for (let i = 0; i < lista.length; i++) {
+      if (lista[i].id == id) { return lista[i].nome; }
+    }
+    return padrao;
+  }
+  let textoSituacao = { S: "só ativos", N: "só inativos", T: "todos" };
+%>
+
+<!-- ===================== FILTROS ===================== -->
+<div class="card card-soft mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/relatorios/fornecedores"
+          id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <div class="col-sm-6 col-lg-4">
+        <label for="categoria" class="form-label">Categoria fornecida</label>
+        <select class="form-select" id="categoria" name="categoria">
+          <option value="0">Todas</option>
+          <% categorias.forEach(function (c) { %>
+            <option value="<%= c.id %>"
+              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
+              <%= c.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-4">
+        <label for="situacao" class="form-label">Situação</label>
+        <select class="form-select" id="situacao" name="situacao">
+          <option value="S" <%= filtros.situacao == "S" ? "selected" : "" %>>Ativos</option>
+          <option value="N" <%= filtros.situacao == "N" ? "selected" : "" %>>Inativos</option>
+          <option value="T" <%= filtros.situacao == "T" ? "selected" : "" %>>Todos</option>
+        </select>
+      </div>
+
+      <div class="col-lg-4 d-flex gap-2 justify-content-end">
+        <a href="/relatorios/fornecedores"
+           class="btn btn-light border rounded-pill px-4">Limpar</a>
+        <button type="submit" class="btn btn-success rounded-pill px-4">
+          <i class="bi bi-funnel me-1"></i> Filtrar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<p class="small text-muted">
+  <strong>Filtros:</strong>
+  categoria <%= nomeDe(categorias, filtros.id_categoria, "Todas") %>;
+  <%= textoSituacao[filtros.situacao] %>.
+  Total: <%= linhas.length %> fornecedor(es).
+</p>
+
+<!-- ===================== RESULTADO ===================== -->
+<div class="card card-soft">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Nome fantasia</th>
+            <th>Razão social</th>
+            <th>CNPJ</th>
+            <th>Telefone</th>
+            <th>E-mail</th>
+            <th>Categorias que fornece</th>
+            <th class="text-center">Compras</th>
+            <th class="text-center">Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (linhas.length == 0) { %>
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                Nenhum fornecedor encontrado com esses filtros.
+              </td>
+            </tr>
+          <% } %>
+          <% linhas.forEach(function (l) { %>
+            <tr>
+              <td class="fw-semibold"><%= l.nome_fantasia %></td>
+              <td><%= l.razao_social %></td>
+              <td class="text-nowrap"><%= l.cnpj %></td>
+              <td class="text-nowrap"><%= l.telefone %></td>
+              <td><%= l.email %></td>
+              <td><%= l.categorias %></td>
+              <td class="text-center"><%= l.compras %></td>
+              <td class="text-center">
+                <span class="badge <%= l.ativo ? 'text-bg-success' : 'text-bg-secondary' %>">
+                  <%= l.ativo ? "Ativo" : "Inativo" %>
+                </span>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-muted mt-3 mb-0">
+      Categorias que fornece = categorias dos produtos que o fornecedor já
+      entregou em Efetuar Compra.
+    </p>
+  </div>
+</div>
+
+<%- include('partials/rodape') %>

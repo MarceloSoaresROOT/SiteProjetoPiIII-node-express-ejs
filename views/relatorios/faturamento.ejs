@@ -1,0 +1,124 @@
+<%- include('partials/topo', {
+      titulo: 'Faturamento por período',
+      subtitulo: 'Pedidos do período escolhido e o faturamento total.'
+    }) %>
+
+<%
+  function moeda(v) {
+    return Number(v).toLocaleString('pt-BR',
+      { style: 'currency', currency: 'BRL' });
+  }
+%>
+
+<!-- ===================== FILTROS ===================== -->
+<div class="card card-soft mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/relatorios/faturamento"
+          id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="inicio" class="form-label">Data inicial</label>
+        <input type="date" class="form-control" id="inicio"
+               name="inicio" value="<%= filtros.inicio %>">
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label for="fim" class="form-label">Data final</label>
+        <input type="date" class="form-control" id="fim"
+               name="fim" value="<%= filtros.fim %>">
+        <div class="invalid-feedback">Depois da data inicial.</div>
+      </div>
+
+      <div class="col-lg-6 d-flex gap-2 justify-content-end">
+        <a href="/relatorios/faturamento"
+           class="btn btn-light border rounded-pill px-4">Limpar</a>
+        <button type="submit" class="btn btn-success rounded-pill px-4">
+          <i class="bi bi-funnel me-1"></i> Filtrar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<% if (erro) { %>
+  <div class="alert alert-danger"><%= erro %></div>
+<% } %>
+
+<p class="small text-muted">
+  <strong>Filtros:</strong> período <%= periodoBR %>.
+</p>
+
+<!-- ===================== TOTAIS ===================== -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Pedidos</div>
+        <div class="valor"><%= linhas.length %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Itens vendidos</div>
+        <div class="valor"><%= totalItens %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Faturamento total</div>
+        <div class="valor text-success"><%= moeda(totalValor) %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RESULTADO ===================== -->
+<div class="card card-soft">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Nº do pedido</th>
+            <th>Data</th>
+            <th>Cliente</th>
+            <th class="text-end">Itens</th>
+            <th class="text-end">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (linhas.length == 0) { %>
+            <tr>
+              <td colspan="5" class="text-center text-muted py-4">
+                Nenhum pedido no período.
+              </td>
+            </tr>
+          <% } %>
+          <% linhas.forEach(function (l) { %>
+            <tr>
+              <td><%= l.id_pedido %></td>
+              <td class="text-nowrap"><%= l.data %></td>
+              <td><%= l.cliente %></td>
+              <td class="text-end"><%= l.itens %></td>
+              <td class="text-end"><%= moeda(l.valor) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+        <% if (linhas.length > 0) { %>
+          <tfoot>
+            <tr>
+              <td colspan="3">Total do período</td>
+              <td class="text-end"><%= totalItens %></td>
+              <td class="text-end"><%= moeda(totalValor) %></td>
+            </tr>
+          </tfoot>
+        <% } %>
+      </table>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/rodape') %>

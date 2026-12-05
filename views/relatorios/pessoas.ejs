@@ -1,0 +1,113 @@
+<%- include('partials/topo', {
+      titulo: 'Lista de pessoas',
+      subtitulo: 'Clientes e funcionários cadastrados (pessoas físicas).'
+    }) %>
+
+<%
+  let textoTipo = { todos: "clientes e funcionários",
+                    clientes: "só clientes",
+                    funcionarios: "só funcionários" };
+%>
+
+<!-- ===================== FILTROS ===================== -->
+<div class="card card-soft mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/relatorios/pessoas"
+          id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="tipo" class="form-label">Tipo</label>
+        <select class="form-select" id="tipo" name="tipo">
+          <option value="todos" <%= filtros.tipo == "todos" ? "selected" : "" %>>Todos</option>
+          <option value="clientes" <%= filtros.tipo == "clientes" ? "selected" : "" %>>Clientes</option>
+          <option value="funcionarios" <%= filtros.tipo == "funcionarios" ? "selected" : "" %>>Funcionários</option>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-5">
+        <label for="nome" class="form-label">Buscar por nome</label>
+        <input type="text" class="form-control" id="nome" name="nome"
+               maxlength="100" placeholder="Digite parte do nome"
+               value="<%= filtros.nome %>">
+      </div>
+
+      <div class="col-lg-4 d-flex gap-2 justify-content-end">
+        <a href="/relatorios/pessoas"
+           class="btn btn-light border rounded-pill px-4">Limpar</a>
+        <button type="submit" class="btn btn-success rounded-pill px-4">
+          <i class="bi bi-funnel me-1"></i> Filtrar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<p class="small text-muted">
+  <strong>Filtros:</strong> <%= textoTipo[filtros.tipo] %><% if (filtros.nome) { %>;
+  nome contendo "<%= filtros.nome %>"<% } %>.
+  Total: <%= linhas.length %> pessoa(s) -
+  <%= qtdClientes %> cliente(s) e <%= qtdFuncionarios %> funcionário(s).
+</p>
+
+<!-- ===================== RESULTADO ===================== -->
+<div class="card card-soft">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>E-mail</th>
+            <th>Telefone</th>
+            <th>Tipo</th>
+            <% if (filtros.tipo != "clientes") { %>
+              <th>Matrícula</th>
+              <th>Cargo</th>
+              <th>Admissão</th>
+            <% } %>
+            <th class="text-center">Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (linhas.length == 0) { %>
+            <tr>
+              <td colspan="9" class="text-center text-muted py-4">
+                Nenhuma pessoa encontrada com esses filtros.
+              </td>
+            </tr>
+          <% } %>
+          <% linhas.forEach(function (l) { %>
+            <tr>
+              <td class="fw-semibold"><%= l.nome %></td>
+              <td class="text-nowrap"><%= l.cpf %></td>
+              <td><%= l.email %></td>
+              <td class="text-nowrap"><%= l.telefone %></td>
+              <td>
+                <span class="badge <%= l.tipo == 'Funcionário' ? 'text-bg-primary' : 'text-bg-light border' %>">
+                  <%= l.tipo %>
+                </span>
+              </td>
+              <% if (filtros.tipo != "clientes") { %>
+                <td><%= l.matricula %></td>
+                <td><%= l.cargo %></td>
+                <td><%= l.admissao %></td>
+              <% } %>
+              <td class="text-center">
+                <span class="badge <%= l.ativo ? 'text-bg-success' : 'text-bg-secondary' %>">
+                  <%= l.ativo ? "Ativo" : "Inativo" %>
+                </span>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-muted mt-3 mb-0">
+      Funcionário = pessoa física com matrícula; cliente = sem matrícula.
+      Fornecedores ficam na Lista de fornecedores.
+    </p>
+  </div>
+</div>
+
+<%- include('partials/rodape') %>

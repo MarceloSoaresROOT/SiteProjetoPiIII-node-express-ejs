@@ -1,0 +1,232 @@
+<%- include('partials/topo', {
+      titulo: 'Situação dos lotes',
+      subtitulo: 'Lotes por período de validade, com e sem estoque. Coloque em promoção ou descarte a tempo.'
+    }) %>
+
+<%
+  function moeda(v) {
+    return Number(v).toLocaleString('pt-BR',
+      { style: 'currency', currency: 'BRL' });
+  }
+  function nomeDe(lista, id, padrao) {
+    for (let i = 0; i < lista.length; i++) {
+      if (lista[i].id == id) { return lista[i].nome; }
+    }
+    return padrao;
+  }
+  let textoEstoque = { todos: "todos", com: "só com estoque",
+                       zerados: "só zerados" };
+%>
+
+<!-- ===================== FILTROS ===================== -->
+<div class="card card-soft mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/relatorios/lotes"
+          id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="inicio" class="form-label">Validade de</label>
+        <input type="date" class="form-control" id="inicio"
+               name="inicio" value="<%= filtros.inicio %>">
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label for="fim" class="form-label">Validade até</label>
+        <input type="date" class="form-control" id="fim"
+               name="fim" value="<%= filtros.fim %>">
+        <div class="invalid-feedback">Depois da data inicial.</div>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="estoque" class="form-label">Estoque</label>
+        <select class="form-select" id="estoque" name="estoque">
+          <option value="todos" <%= filtros.estoque == "todos" ? "selected" : "" %>>Todos</option>
+          <option value="com" <%= filtros.estoque == "com" ? "selected" : "" %>>Só com estoque</option>
+          <option value="zerados" <%= filtros.estoque == "zerados" ? "selected" : "" %>>Só zerados</option>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="categoria" class="form-label">Categoria</label>
+        <select class="form-select" id="categoria" name="categoria">
+          <option value="0">Todas</option>
+          <% categorias.forEach(function (c) { %>
+            <option value="<%= c.id %>"
+              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
+              <%= c.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="fornecedor" class="form-label">Fornecedor</label>
+        <select class="form-select" id="fornecedor" name="fornecedor">
+          <option value="0">Todos</option>
+          <% fornecedores.forEach(function (fo) { %>
+            <option value="<%= fo.id %>"
+              <%= fo.id == filtros.id_fornecedor ? "selected" : "" %>>
+              <%= fo.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="produto" class="form-label">Produto</label>
+        <select class="form-select" id="produto" name="produto">
+          <option value="0">Todos</option>
+          <% produtos.forEach(function (p) { %>
+            <option value="<%= p.id %>"
+              <%= p.id == filtros.id_produto ? "selected" : "" %>>
+              <%= p.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-12 d-flex flex-wrap gap-2 justify-content-between
+                  align-items-center">
+        <span class="small text-muted">
+          Para ver os vencidos, coloque a data inicial no passado.
+        </span>
+        <div class="d-flex gap-2">
+          <a href="/relatorios/lotes"
+             class="btn btn-light border rounded-pill px-4">Limpar</a>
+          <button type="submit" class="btn btn-success rounded-pill px-4">
+            <i class="bi bi-funnel me-1"></i> Filtrar
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<% if (erro) { %>
+  <div class="alert alert-danger"><%= erro %></div>
+<% } %>
+
+<p class="small text-muted">
+  <strong>Filtros:</strong> validade de <%= periodoBR %>;
+  estoque <%= textoEstoque[filtros.estoque] %>;
+  categoria <%= nomeDe(categorias, filtros.id_categoria, "Todas") %>;
+  fornecedor <%= nomeDe(fornecedores, filtros.id_fornecedor, "Todos") %>;
+  produto <%= nomeDe(produtos, filtros.id_produto, "Todos") %>.
+</p>
+
+<!-- ===================== TOTAIS ===================== -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Lotes encontrados</div>
+        <div class="valor"><%= linhas.length %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Prejuízo se os lotes com estoque forem descartados</div>
+        <div class="valor text-danger"><%= moeda(totalRisco) %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RESULTADO ===================== -->
+<div class="card card-soft">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Lote</th>
+            <th>Fornecedor</th>
+            <th>Validade</th>
+            <th class="text-end">Estoque</th>
+            <th class="text-end">Preço</th>
+            <th class="text-end">Em risco</th>
+            <th class="text-center no-print">Ação</th>
+            <th class="text-center d-none d-print-table-cell">Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (linhas.length == 0) { %>
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                Nenhum lote encontrado com esses filtros.
+              </td>
+            </tr>
+          <% } %>
+          <% linhas.forEach(function (l) {
+               let cor, texto;
+               if (l.dias < 0) {
+                 cor = "dark";
+                 texto = "vencido há " + (-l.dias) + (l.dias == -1 ? " dia" : " dias");
+               } else if (l.dias == 0) {
+                 cor = "danger"; texto = "vence hoje";
+               } else {
+                 cor = l.dias <= 2 ? "danger" : (l.dias <= 7 ? "warning" : "secondary");
+                 texto = l.dias == 1 ? "1 dia" : l.dias + " dias";
+               }
+               let situacao = l.quantidade == 0 ? "Zerado"
+                 : (l.dias < 0 ? "Descartar"
+                 : (l.em_promocao ? "Em promoção" : "Sem promoção"));
+          %>
+            <tr class="<%= l.quantidade == 0 ? 'text-muted' : '' %>">
+              <td>
+                <span class="fw-semibold"><%= l.nome %></span>
+                <div class="small text-muted"><%= l.categoria %></div>
+              </td>
+              <td><%= l.lote %></td>
+              <td><%= l.fornecedor %></td>
+              <td class="text-nowrap">
+                <%= l.validade %>
+                <div><span class="badge text-bg-<%= cor %>"><%= texto %></span></div>
+              </td>
+              <td class="text-end"><%= l.quantidade %></td>
+              <td class="text-end"><%= moeda(l.preco) %></td>
+              <td class="text-end text-nowrap">
+                <% if (l.quantidade == 0) { %>
+                  -
+                <% } else if (l.em_risco == null) { %>
+                  sem custo
+                <% } else { %>
+                  <%= moeda(l.em_risco) %>
+                <% } %>
+              </td>
+              <td class="text-center no-print">
+                <% if (l.quantidade == 0) { %>
+                  <span class="badge text-bg-light border">Zerado</span>
+                <% } else if (l.dias < 0) { %>
+                  <a href="/descartes?lote=<%= l.id_lote %>"
+                     class="btn btn-sm btn-outline-danger rounded-pill text-nowrap">
+                    <i class="bi bi-trash3"></i> Descartar
+                  </a>
+                <% } else if (l.em_promocao) { %>
+                  <span class="badge text-bg-info">Em promoção</span>
+                <% } else { %>
+                  <a href="/promocoes?lote=<%= l.id_lote %>"
+                     class="btn btn-sm btn-outline-success rounded-pill text-nowrap">
+                    <i class="bi bi-percent"></i> Criar promoção
+                  </a>
+                <% } %>
+              </td>
+              <td class="text-center d-none d-print-table-cell"><%= situacao %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-muted mt-3 mb-0">
+      Em risco = estoque do lote x custo unitário da compra
+      (quanto se perde se o lote inteiro for descartado).
+      <% if (semCusto > 0) { %>
+        <%= semCusto %> lote(s) com estoque "sem custo" não entraram por Efetuar Compra.
+      <% } %>
+    </p>
+  </div>
+</div>
+
+<%- include('partials/rodape') %>
