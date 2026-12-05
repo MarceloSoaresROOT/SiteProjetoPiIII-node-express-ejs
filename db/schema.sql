@@ -68,6 +68,7 @@ DROP TABLE IF EXISTS `PFS1_10442521970`.`tb_categoria` ;
 
 CREATE TABLE IF NOT EXISTS `PFS1_10442521970`.`tb_categoria` (
   `id_categoria` BIGINT NOT NULL AUTO_INCREMENT,
+  `nome` VARCHAR(100) NOT NULL,
   `descricao` VARCHAR(255) NULL DEFAULT NULL,
   PRIMARY KEY (`id_categoria`),
   UNIQUE INDEX `uk_cat_nome` (`nome` ASC) VISIBLE)
@@ -104,14 +105,19 @@ DROP TABLE IF EXISTS `PFS1_10442521970`.`tb_compra` ;
 CREATE TABLE IF NOT EXISTS `PFS1_10442521970`.`tb_compra` (
   `id_compra` BIGINT NOT NULL AUTO_INCREMENT,
   `id_pessoa` BIGINT NOT NULL,
+  `id_funcionario` BIGINT NOT NULL,
   `data_compra` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `valor_total` DECIMAL(12,2) NOT NULL DEFAULT '0.00',
   `status` VARCHAR(20) NOT NULL DEFAULT 'REGISTRADA',
   PRIMARY KEY (`id_compra`),
   INDEX `fk_comp_pj` (`id_pessoa` ASC) VISIBLE,
+  INDEX `fk_comp_func` (`id_funcionario` ASC) VISIBLE,
   CONSTRAINT `fk_comp_pj`
     FOREIGN KEY (`id_pessoa`)
-    REFERENCES `PFS1_10442521970`.`tb_pessoa_juridica` (`id_pessoa`))
+    REFERENCES `PFS1_10442521970`.`tb_pessoa_juridica` (`id_pessoa`),
+  CONSTRAINT `fk_comp_func`
+    FOREIGN KEY (`id_funcionario`)
+    REFERENCES `PFS1_10442521970`.`tb_pessoa_fisica` (`id_pessoa`))
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci;
@@ -171,7 +177,10 @@ CREATE TABLE IF NOT EXISTS `PFS1_10442521970`.`tb_descarte` (
   `data_descarte` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `motivo` VARCHAR(255) NULL DEFAULT NULL,
   PRIMARY KEY (`id_descarte`),
-  INDEX `fk_desc_func` (`id_funcionario` ASC) VISIBLE)
+  INDEX `fk_desc_func` (`id_funcionario` ASC) VISIBLE,
+  CONSTRAINT `fk_desc_func`
+    FOREIGN KEY (`id_funcionario`)
+    REFERENCES `PFS1_10442521970`.`tb_pessoa_fisica` (`id_pessoa`))
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci;

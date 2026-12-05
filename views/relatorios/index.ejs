@@ -1,0 +1,74 @@
+<%- include('partials/topo', {
+      titulo: 'Relatórios',
+      subtitulo: 'Escolha um relatório. Todos têm filtros e podem ser impressos ou salvos em PDF.',
+      paginaInicial: true
+    }) %>
+
+<%
+  let grupos = [
+    { titulo: "Vendas", icone: "bi-cart-check", relatorios: [
+      { url: "/relatorios/mais-vendidos", icone: "bi-graph-up-arrow",
+        titulo: "Produtos mais vendidos",
+        texto: "Ranking por quantidade, com filtros de período, categoria, marca e fornecedor." },
+      { url: "/relatorios/faturamento", icone: "bi-cash-coin",
+        titulo: "Faturamento por período",
+        texto: "Pedidos do período com o número de itens e o faturamento total." }
+    ]},
+    { titulo: "Estoque", icone: "bi-boxes", relatorios: [
+      { url: "/relatorios/estoque", icone: "bi-box-seam",
+        titulo: "Posição de estoque",
+        texto: "Quantidade e valor em estoque por produto, a custo e a preço de venda." },
+      { url: "/relatorios/lotes", icone: "bi-hourglass-split",
+        titulo: "Situação dos lotes",
+        texto: "Lotes por período de validade, com e sem estoque, com atalho para promoção ou descarte." },
+      { url: "/relatorios/promocoes", icone: "bi-percent",
+        titulo: "Produtos que mais entraram em promoção",
+        texto: "Quantas promoções cada produto teve no período e o maior desconto." }
+    ]},
+    { titulo: "Perdas", icone: "bi-exclamation-octagon", relatorios: [
+      { url: "/relatorios/descartes", icone: "bi-trash3",
+        titulo: "Descartes no período",
+        texto: "Cada lote descartado, com fornecedor, funcionário, motivo e valor do prejuízo." },
+      { url: "/relatorios/desperdicio", icone: "bi-exclamation-triangle",
+        titulo: "Ranking de desperdício",
+        texto: "Produtos que mais geraram prejuízo com descarte." }
+    ]},
+    { titulo: "Cadastros", icone: "bi-people", relatorios: [
+      { url: "/relatorios/fornecedores", icone: "bi-truck",
+        titulo: "Lista de fornecedores",
+        texto: "Fornecedores com as categorias que já entregaram, com filtro por categoria." },
+      { url: "/relatorios/pessoas", icone: "bi-person-vcard",
+        titulo: "Lista de pessoas",
+        texto: "Clientes e funcionários, com filtro por tipo e busca por nome." }
+    ]}
+  ];
+%>
+
+<% grupos.forEach(function (g, gi) { %>
+  <h2 class="h6 text-success fw-bold <%= gi > 0 ? 'mt-5' : '' %> mb-3">
+    <i class="bi <%= g.icone %> me-1"></i> <%= g.titulo %>
+  </h2>
+
+  <section class="row g-3">
+    <% g.relatorios.forEach(function (r) { %>
+      <div class="col-md-6 col-xl-4">
+        <a href="<%= r.url %>" class="text-decoration-none">
+          <div class="card h-100 card-soft card-relatorio-link">
+            <div class="card-body d-flex flex-column">
+              <span class="icone-relatorio mb-3">
+                <i class="bi <%= r.icone %>"></i>
+              </span>
+              <h5 class="card-title text-success fw-bold"><%= r.titulo %></h5>
+              <p class="card-text text-muted"><%= r.texto %></p>
+              <span class="mt-auto small fw-semibold text-success">
+                Abrir <i class="bi bi-arrow-right"></i>
+              </span>
+            </div>
+          </div>
+        </a>
+      </div>
+    <% }) %>
+  </section>
+<% }) %>
+
+<%- include('partials/rodape') %>

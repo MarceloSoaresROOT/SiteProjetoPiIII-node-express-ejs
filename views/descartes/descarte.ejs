@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+  <title>GreenGo - Efetuar Descarte</title>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    body { background: #f6f8f5; }
+    .card-soft {
+      border: 0;
+      border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(20, 83, 45, 0.08);
+    }
+    .bloco-item {
+      background: #fff8f6;
+      border: 1px dashed #f1c4b8;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .table thead th {
+      background: #eaf7ee !important;
+      color: #198754;
+      border-bottom: 0;
+      white-space: nowrap;
+    }
+    .total-prejuizo {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #dc3545;
+    }
+    .btn-redondo {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content { border: 0; border-radius: 18px; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold text-success d-flex align-items-center"
+       href="/">
+      <img src="/imagens-produtos/imagens/img-site/logo-greengo.jpg"
+           alt="Logo GreenGo" width="45" height="45"
+           class="rounded me-2">
+      GreenGo
+    </a>
+    <button class="navbar-toggler" type="button"
+            data-bs-toggle="collapse" data-bs-target="#menuGestao">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menuGestao">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <a class="nav-link" href="/">Início</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link active" href="/gestao-produtos">Gestão</a>
+        </li>
+        <% if (funcionarioLogado) { %>
+          <li class="nav-item d-flex align-items-center ms-lg-3">
+            <span class="text-muted small me-2">
+              <i class="bi bi-person-circle"></i>
+              <%= funcionarioLogado.nome %>
+            </span>
+            <a href="/logout"
+               class="btn btn-sm btn-outline-success rounded-pill px-3">
+              <i class="bi bi-box-arrow-right"></i> Sair
+            </a>
+          </li>
+        <% } %>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<header class="bg-white border-bottom py-4">
+  <div class="container text-center">
+    <h1 class="fw-bold text-success">Efetuar Descarte</h1>
+    <p class="text-muted mb-2">
+      Retire do estoque os produtos vencidos, avariados ou impróprios.
+      O descarte não pode ser desfeito.
+    </p>
+    <a href="/gestao-produtos"
+       class="btn btn-sm btn-outline-success rounded-pill px-3">
+      <i class="bi bi-arrow-left me-1"></i> Voltar para Gestão
+    </a>
+  </div>
+</header>
+
+<main class="container my-5">
+
+  <div id="mensagemDescarte" class="alert d-none" role="alert"></div>
+
+  <!-- ===================== NOVO DESCARTE ===================== -->
+  <div class="card card-soft mb-5">
+    <div class="card-header bg-white border-bottom py-3">
+      <h2 class="h5 mb-0 text-success">
+        <i class="bi bi-trash3 me-1"></i> Novo descarte
+      </h2>
+    </div>
+
+    <div class="card-body">
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-8">
+          <label for="observacaoGeral" class="form-label fw-semibold">
+            Observação geral (opcional)
+          </label>
+          <input type="text" class="form-control" id="observacaoGeral"
+                 maxlength="255" placeholder="Ex: Conferência semanal">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Funcionário</label>
+          <input type="text" class="form-control" readonly
+                 value="<%= funcionarioLogado.nome %>">
+          <div class="form-text">Data e hora são registradas na hora.</div>
+        </div>
+      </div>
+
+      <!-- Adicionar item -->
+      <div class="bloco-item mb-4">
+        <h3 class="h6 text-danger fw-bold mb-3">
+          <i class="bi bi-box-arrow-down me-1"></i> Adicionar lote ao descarte
+        </h3>
+
+        <div class="row g-3 align-items-start">
+          <div class="col-lg-3">
+            <label for="produto" class="form-label">Produto *</label>
+            <select class="form-select" id="produto">
+              <option value="0">-- Selecione --</option>
+            </select>
+            <div class="invalid-feedback">Selecione o produto.</div>
+          </div>
+
+          <div class="col-lg-3">
+            <label for="lote" class="form-label">Lote *</label>
+            <select class="form-select" id="lote" disabled>
+              <option value="0">-- Escolha o produto --</option>
+            </select>
+            <div class="invalid-feedback" id="erroLote">
+              Selecione o lote.
+            </div>
+          </div>
+
+          <div class="col-sm-4 col-lg-2">
+            <label for="quantidade" class="form-label">Quantidade *</label>
+            <input type="number" class="form-control" id="quantidade"
+                   min="1" step="1">
+            <div class="invalid-feedback" id="erroQuantidade">
+              De 1 até o estoque.
+            </div>
+          </div>
+
+          <div class="col-sm-8 col-lg-4">
+            <label for="motivo" class="form-label">Motivo *</label>
+            <select class="form-select" id="motivo">
+              <option value="">-- Selecione --</option>
+              <% for (let i = 0; i < motivos.length; i++) { %>
+                <option value="<%= motivos[i] %>"><%= motivos[i] %></option>
+              <% } %>
+            </select>
+            <div class="invalid-feedback">Selecione o motivo.</div>
+          </div>
+
+          <div class="col-12">
+            <label for="observacao" class="form-label">
+              Observação <span id="obsObrigatoria" class="text-danger d-none">*</span>
+            </label>
+            <input type="text" class="form-control" id="observacao"
+                   maxlength="255"
+                   placeholder="Ex: caixa amassada no transporte">
+            <div class="invalid-feedback">
+              Obrigatória quando o motivo for "Outro".
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between
+                    align-items-center gap-2 mt-3">
+          <span class="small text-muted" id="infoLote"></span>
+          <button type="button" class="btn btn-danger rounded-pill px-4"
+                  id="btnAdicionarItem">
+            <i class="bi bi-plus-circle me-1"></i> Adicionar ao descarte
+          </button>
+        </div>
+      </div>
+
+      <!-- Itens do descarte -->
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Produto</th>
+              <th>Lote</th>
+              <th>Validade</th>
+              <th class="text-end">Qtd.</th>
+              <th>Motivo</th>
+              <th class="text-end">Prejuízo</th>
+              <th class="text-center">Remover</th>
+            </tr>
+          </thead>
+          <tbody id="corpoItens"></tbody>
+        </table>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between
+                  align-items-center gap-3 mt-3">
+        <div>
+          <span class="text-muted me-2">Prejuízo estimado:</span>
+          <span class="total-prejuizo" id="totalPrejuizo">R$ 0,00</span>
+          <div class="small text-muted d-none" id="avisoSemCusto">
+            * lote sem compra registrada: não entra no prejuízo.
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button"
+                  class="btn btn-light border rounded-pill px-4"
+                  id="btnCancelar">
+            <i class="bi bi-x-circle me-1"></i> Cancelar
+          </button>
+          <button type="button" class="btn btn-success rounded-pill px-4"
+                  id="btnFinalizar" disabled>
+            <i class="bi bi-check2-circle me-1"></i> Finalizar descarte
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================== HISTÓRICO ===================== -->
+  <div class="card card-soft">
+    <div class="card-header bg-white border-bottom py-3">
+      <h2 class="h5 mb-0 text-success">
+        <i class="bi bi-clock-history me-1"></i> Descartes registrados
+      </h2>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Nº</th>
+              <th>Data</th>
+              <th>Funcionário</th>
+              <th>Observação</th>
+              <th class="text-center">Lotes</th>
+              <th class="text-end">Qtd.</th>
+              <th class="text-end">Prejuízo</th>
+              <th class="text-center">Ver</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (descartes.length == 0) { %>
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">
+                  Nenhum descarte registrado.
+                </td>
+              </tr>
+            <% } %>
+            <% for (let i = 0; i < descartes.length; i++) {
+                 let d = descartes[i]; %>
+              <tr>
+                <td><%= d.id_descarte %></td>
+                <td><%= d.data_descarte %></td>
+                <td><%= d.nome_funcionario %></td>
+                <td><%= d.observacao_geral || "-" %></td>
+                <td class="text-center"><%= d.qtd_itens %></td>
+                <td class="text-end"><%= d.qtd_total %></td>
+                <td class="text-end text-nowrap">
+                  <% if (d.qtd_itens > 0
+                         && d.itens_sem_custo == d.qtd_itens) { %>
+                    <span class="text-muted">sem custo</span>
+                  <% } else { %>
+                    <%= d.prejuizo.toLocaleString('pt-BR',
+                          { style: 'currency', currency: 'BRL' }) %>
+                    <% if (d.itens_sem_custo > 0) { %>
+                      <span class="text-muted" title="Há lotes sem compra">*</span>
+                    <% } %>
+                  <% } %>
+                </td>
+                <td class="text-center">
+                  <button type="button"
+                          class="btn btn-outline-success btn-redondo btnVerItens"
+                          data-id="<%= d.id_descarte %>" title="Ver itens">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Modal: resumo antes de confirmar -->
+<div class="modal fade" id="modalResumo" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content shadow">
+      <div class="modal-header border-0">
+        <h5 class="modal-title text-danger fw-bold">
+          <i class="bi bi-exclamation-octagon me-1"></i> Confirmar descarte
+        </h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">
+          Estes lotes serão retirados do estoque.
+          <strong>O descarte não pode ser desfeito.</strong>
+        </p>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th>Lote</th>
+                <th class="text-end">Qtd.</th>
+                <th>Motivo</th>
+                <th class="text-end">Prejuízo</th>
+              </tr>
+            </thead>
+            <tbody id="resumoItens"></tbody>
+          </table>
+        </div>
+        <p class="text-end mb-0">
+          Prejuízo estimado:
+          <span class="total-prejuizo" id="resumoTotal"></span>
+        </p>
+        <div class="alert alert-danger d-none mt-3 mb-0"
+             id="erroGravar"></div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button"
+                class="btn btn-light border rounded-pill px-4"
+                data-bs-dismiss="modal">
+          Voltar e editar
+        </button>
+        <button type="button" class="btn btn-danger rounded-pill px-4"
+                id="btnConfirmar">
+          <i class="bi bi-check-circle me-1"></i> Confirmar descarte
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: confirmar cancelamento -->
+<div class="modal fade" id="modalCancelar" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow">
+      <div class="modal-body text-center p-4">
+        <i class="bi bi-exclamation-triangle text-warning fs-1"></i>
+        <h5 class="fw-bold mt-2">Cancelar o descarte?</h5>
+        <p class="text-muted mb-0">
+          Os lotes adicionados saem da lista e nada é gravado.
+        </p>
+      </div>
+      <div class="modal-footer border-0 justify-content-center pb-4">
+        <button type="button"
+                class="btn btn-light border rounded-pill px-4"
+                data-bs-dismiss="modal">
+          Não, continuar
+        </button>
+        <button type="button" class="btn btn-danger rounded-pill px-4"
+                id="btnConfirmarCancelar">
+          Sim, cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: itens de um descarte registrado -->
+<div class="modal fade" id="modalItens" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content shadow">
+      <div class="modal-header border-0">
+        <h5 class="modal-title text-success fw-bold">
+          <i class="bi bi-list-ul me-1"></i>
+          Itens do descarte nº <span id="numeroDescarteModal"></span>
+        </h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th>Lote</th>
+                <th>Validade</th>
+                <th class="text-end">Qtd.</th>
+                <th>Motivo</th>
+                <th>Observação</th>
+                <th class="text-end">Custo unit.</th>
+                <th class="text-end">Prejuízo</th>
+              </tr>
+            </thead>
+            <tbody id="corpoItensDescarte"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="bg-success text-white text-center py-3 mt-5">
+  <p class="mb-0">GreenGo © 2026</p>
+</footer>
+
+<script>
+  // lotes com estoque (vencidos e não vencidos)
+  window.LOTES = <%- JSON.stringify(lotes).replace(/</g, '\\u003c') %>;
+  // lote que veio do relatório (botão "Descartar")
+  window.LOTE_SELECIONADO = <%= loteSelecionado %>;
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/descarte/descarte.js"></script>
+
+</body>
+</html>

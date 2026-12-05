@@ -1,5 +1,7 @@
 const express = require("express");
 const path = require("path");
+const session = require("express-session");
+const autenticar = require("./middlewares/autenticacao");
 const app = express();
 
 // Configurações do EJS
@@ -12,17 +14,51 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Lê JSON enviado pelo front-end (fetch)
 app.use(express.json());
 
-// Rotas
+// Lê formulários HTML comuns (ex.: tela de login)
+app.use(express.urlencoded({ extended: true }));
+
+// Sessão: guarda o funcionário logado
+app.use(session({
+    secret: "greengo-pi3-2026",
+    resave: false,
+    saveUninitialized: false,
+    cookie: { maxAge: 1000 * 60 * 60 * 2 } // 2 horas
+}));
+
+// Deixa o funcionário logado disponível em TODAS
+// as views (ex.: nome e botão Sair no menu)
+app.use(function (req, res, next) {
+    res.locals.funcionarioLogado =
+        req.session.funcionario || null;
+    next();
+});
+
+// Rotas públicas
 // server.use("/api", require("./routes/apirouter"));
+app.use("/", require("./routes/loginRoute"));
 app.use("/", require("./routes/hortifrutirouter"));
-app.use("/clientes", require("./routes/clientesRoute"));
-app.use("/fornecedores", require("./routes/fornecedorRoute"));
-app.use("/produtos", require("./routes/produtosRoute"));
-app.use("/lotes", require("./routes/loteRoute"));
-app.use("/marcas", require("./routes/marcasRoute"));
-app.use("/categorias", require("./routes/categoriaRoute"));
-app.use("/categorias", require("./routes/categoriaRoute"));
-app.use("/funcionarios", require("./routes/funcionarioRoute"));
+
+// Rotas da Gestão: só para funcionário logado
+app.use("/clientes", autenticar,
+    require("./routes/clientesRoute"));
+app.use("/fornecedores", autenticar,
+    require("./routes/fornecedorRoute"));
+app.use("/produtos", autenticar,
+    require("./routes/produtosRoute"));
+app.use("/marcas", autenticar,
+    require("./routes/marcasRoute"));
+app.use("/categorias", autenticar,
+    require("./routes/categoriaRoute"));
+app.use("/funcionarios", autenticar,
+    require("./routes/funcionarioRoute"));
+app.use("/compras", autenticar,
+    require("./routes/compraRoute"));
+app.use("/promocoes", autenticar,
+    require("./routes/promocaoRoute"));
+app.use("/descartes", autenticar,
+    require("./routes/descarteRoute"));
+app.use("/relatorios", autenticar,
+    require("./routes/relatorioRoute"));
 
 
 

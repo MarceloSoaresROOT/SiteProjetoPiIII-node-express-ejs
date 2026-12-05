@@ -22,21 +22,21 @@ class Database {
         var cnn = this.#conexao;
         return new Promise(function(res, rej) {
             cnn.query(sql, valores, function (error, results, fields) {
-                if (error) 
+                if (error)
                     rej(error);
-                else 
+                else
                     res(results);
             });
         })
     }
-    
+
     ExecutaComandoNonQuery(sql, valores) {
         var cnn = this.#conexao;
         return new Promise(function(res, rej) {
             cnn.query(sql, valores, function (error, results, fields) {
-                if (error) 
+                if (error)
                     rej(error);
-                else 
+                else
                     res(results.affectedRows > 0);
             });
         })
@@ -46,16 +46,71 @@ class Database {
         var cnn = this.#conexao;
         return new Promise(function(res, rej) {
             cnn.query(sql, valores, function (error, results, fields) {
-                if (error) 
+                if (error)
                     rej(error);
-                else 
+                else
                     res(results.insertId);
             });
         })
     }
 
+    // -------------------------------------------------
+    // TRANSAÇÃO EM BANCO DE DADOS
+    // (exigida na documentação para Efetuar Compra,
+    //  Definir Promoção e Efetuar Descarte)
+    //
+    // Todos os comandos rodam na MESMA conexão.
+    // Se todos derem certo  -> COMMIT (grava tudo)
+    // Se qualquer um falhar -> ROLLBACK (desfaz tudo)
+    //
+    // Como usar no model:
+    //
+    //   await conexao.ExecutaTransacao(
+    //     async function (executar) {
+    //       let r = await executar(
+    //         "insert into tb_compra (...) values (?)",
+    //         [valor]
+    //       );
+    //       let idCompra = r.insertId;
+    //       await executar("update ...", [idCompra]);
+    //     }
+    //   );
+    // -------------------------------------------------
+    async ExecutaTransacao(comandos) {
+
+        // pega UMA conexão do pool para a transação
+        let cnn = await this.#conexao
+            .promise()
+            .getConnection();
+
+        try {
+            await cnn.beginTransaction();
+
+            // função que o model usa para rodar cada
+            // comando dentro desta mesma transação
+            let executar = async function (sql, valores) {
+                let [resultado] = await cnn.query(
+                    sql, valores
+                );
+                return resultado;
+            };
+
+            let retorno = await comandos(executar);
+
+            await cnn.commit();
+
+            return retorno;
+        }
+        catch (erro) {
+            await cnn.rollback();
+            throw erro;
+        }
+        finally {
+            // devolve a conexão para o pool
+            cnn.release();
+        }
+    }
+
 }
 
 module.exports = Database;
-
-
