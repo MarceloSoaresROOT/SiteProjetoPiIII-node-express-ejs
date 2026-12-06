@@ -10,11 +10,10 @@ class PedidoController
     {
         let ok = true;
         let msg = "";
-
+        let p = new Pedido();
         if (req.body.length > 0)
         {
             let prod = new ProdutoModel();
-            let p = new Pedido();
             let lote = new loteModel();
             let promoItens = new itens_promocao();
             p.data_pedido = new Date();
@@ -136,8 +135,46 @@ class PedidoController
             msg = "Coloque um item no carrinho";
         }
 
-        res.send({ ok: ok, msg: msg });
+        res.send({ ok: ok, msg: msg, id_pedido: p.id_pedido });
     }
+
+async cancelarPedido(id_pedido, novoStatus = "Cancelado")
+{
+    let p = await new Pedido().obter(id_pedido);
+
+    if (p == null) {
+        return { ok: false, msg: "Pedido não encontrado." };
+    }
+    if (String(p.status).toLowerCase() !== "pendente") {
+        return { ok: false, msg: "Só é possível cancelar pedidos pendentes." };
+    }
+
+    // marca primeiro, para não devolver o estoque duas vezes
+    p.status = novoStatus;
+    await p.atualizarStatus();
+
+    let prod = new ProdutoModel();
+    let lote = new loteModel();
+    let itens = await new item_pedido().listarPorPedido(id_pedido);
+
+    for (let i = 0; i < itens.length; i++) {
+        await lote.devolverLote(itens[i].id_lote, itens[i].itens_qntd);
+        await prod.devolverEstoque(itens[i].id_produto, itens[i].itens_qntd);
+    }
+
+    return { ok: true, msg: "" };
+}
+
+async cancelar(req, res)
+{
+    try {
+        let r = await new PedidoController().cancelarPedido(req.body.id_pedido);
+        res.send(r);
+    } catch (erro) {
+        console.log(erro);
+        res.send({ ok: false, msg: "Erro ao cancelar o pedido." });
+    }
+}
 }
 
 module.exports = PedidoController;

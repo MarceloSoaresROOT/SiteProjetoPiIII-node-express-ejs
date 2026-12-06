@@ -62,7 +62,7 @@ class ProdutoModel {
     get nome_categoria() { return this.#nome_categoria; }
     set nome_categoria(nome_categoria) { this.#nome_categoria = nome_categoria; }
 
-    async excluir(codigo) {
+    async deletar(codigo) {
         let sql = "delete from tb_produto where id_produto = ?";
         let valores = [codigo];
 
@@ -78,8 +78,17 @@ class ProdutoModel {
 
         return result;
     }
+      async devolverEstoque(id,qnt)
+    {
+        let sql = "update tb_produto set qnt = qnt + ? where id_produto = ?";
+        let valores = [qnt, id];
+        let banco = new Database();
+        let result = await banco.ExecutaComandoNonQuery(sql, valores);
 
-    async gravar() {
+        return result;
+    }
+
+    async cadastrar() {
         if (this.#id_produto == 0) {
             // Produto novo SEMPRE começa com estoque 0.
             // O estoque só entra por Efetuar Compra
@@ -156,7 +165,7 @@ class ProdutoModel {
         return produto;
     }
 
-    async listarProdutos() {
+    async listar() {
         let sql = `select p.*, m.nome as nome_marca, c.descricao as nome_categoria
                    from tb_produto p
                    inner join tb_categoria c on p.id_categoria = c.id_categoria

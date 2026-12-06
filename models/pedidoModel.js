@@ -8,13 +8,15 @@ class Pedido
     #id_pessoa;
     #data_pedido;
     #valor_total;
+    #status;
 
-    constructor(id_pedido, id_pessoa, data_pedido, valor_total =0)
+    constructor(id_pedido, id_pessoa, data_pedido, valor_total = 0, status = "Pendente")
     {
         this.#id_pessoa = id_pessoa
         this.#id_pedido = id_pedido;
         this.#data_pedido = data_pedido;
         this.#valor_total = valor_total;
+        this.#status = status;
     }
 
     // Gets
@@ -40,6 +42,11 @@ class Pedido
         return this.#valor_total;
     }
 
+    get status()
+    {
+        return this.#status;
+    }
+
     // Sets
     set id_pedido(id_pedido)
     {
@@ -62,8 +69,35 @@ class Pedido
         this.#valor_total = valor_total;
     }
 
+    set status(status)
+    {
+        this.#status = status;
+    }
 
-     async atualizarValorTotal() {
+
+    async obter(id)
+    {
+        let sql = `SELECT id_pedido, id_pessoa, data_pedido, valor_total, status
+                   FROM tb_pedido
+                   WHERE id_pedido = ?`;
+
+        let rows = await banco.ExecutaComando(sql, [id]);
+
+        if (rows.length > 0)
+        {
+            return new Pedido(
+                rows[0]["id_pedido"],
+                rows[0]["id_pessoa"],
+                rows[0]["data_pedido"],
+                rows[0]["valor_total"],
+                rows[0]["status"]
+            );
+        }
+
+        return null;
+    }
+
+    async atualizarValorTotal() {
         let sql = "update tb_pedido set valor_total = ? where id_pedido = ?";
         let valores = [this.#valor_total, this.#id_pedido];
         let result = await banco.ExecutaComandoNonQuery(sql, valores);
@@ -72,10 +106,19 @@ class Pedido
 
     }
 
+    async atualizarStatus()
+    {
+        let sql = "update tb_pedido set status = ? where id_pedido = ?";
+        let valores = [this.#status, this.#id_pedido];
+        let result = await banco.ExecutaComandoNonQuery(sql, valores);
+
+        return result;
+    }
+
     async cadastrar()
     {
-        let sql = "insert into tb_pedido (id_pessoa,data_pedido,valor_total) values(?,?,?)"
-        let valores = [1,this.#data_pedido,this.#valor_total]
+        let sql = "insert into tb_pedido (id_pessoa,data_pedido,valor_total,status) values(?,?,?,?)"
+        let valores = [1,this.#data_pedido,this.#valor_total,this.#status]
         let result = await banco.ExecutaComandoLastInserted(sql,valores);
 
         if(result)
@@ -86,8 +129,52 @@ class Pedido
 
         return false;
     }
+    async listarPorPessoa(id_pessoa)
+    {
+        let sql = `SELECT id_pedido, id_pessoa, data_pedido, valor_total, status
+                FROM tb_pedido
+                WHERE id_pessoa = ?
+                ORDER BY data_pedido DESC, id_pedido DESC`;
 
+        let rows = await banco.ExecutaComando(sql, [id_pessoa]);
+        let lista = [];
 
+        for (let i = 0; i < rows.length; i++)
+        {
+            lista.push(new Pedido(
+                rows[i]["id_pedido"],
+                rows[i]["id_pessoa"],
+                rows[i]["data_pedido"],
+                rows[i]["valor_total"],
+                rows[i]["status"]
+            ));
+        }
+
+        return lista;
+    }
+    async listarPendentesVencidos(dias)
+{
+    let sql = `SELECT id_pedido, id_pessoa, data_pedido, valor_total, status
+               FROM tb_pedido
+               WHERE status = 'Pendente'
+               AND data_pedido < DATE_SUB(NOW(), INTERVAL ? DAY)`;
+
+    let rows = await banco.ExecutaComando(sql, [dias]);
+    let lista = [];
+
+    for (let i = 0; i < rows.length; i++)
+    {
+        lista.push(new Pedido(
+            rows[i]["id_pedido"],
+            rows[i]["id_pessoa"],
+            rows[i]["data_pedido"],
+            rows[i]["valor_total"],
+            rows[i]["status"]
+        ));
+    }
+
+    return lista;
+}
 
 }
 

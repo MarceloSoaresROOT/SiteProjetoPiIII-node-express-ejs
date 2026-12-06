@@ -18,7 +18,7 @@ class ProdutoController {
 
         async listarView(req, res) {
         let prod = new ProdutoModel();
-        let lista = await prod.listarProdutos() ;
+        let lista = await prod.listar() ;
          let listaMarcas = [];
         let listaCategorias = [];
 
@@ -35,7 +35,7 @@ class ProdutoController {
         var ok = true;
         if(req.body.id != "") {
             let produto = new ProdutoModel();
-            ok = await produto.excluir(req.body.id);
+            ok = await produto.deletar(req.body.id);
         }
         else{
             ok = false;
@@ -67,7 +67,7 @@ class ProdutoController {
                 req.body.id_categoria,
             );
 
-            ok = await produto.gravar();
+            ok = await produto.cadastrar();
         } else {
             msg = "Preencha todos os campos corretamente.";
         }
@@ -117,7 +117,7 @@ class ProdutoController {
                
             );
 
-            ok = await produto.gravar();
+            ok = await produto.cadastrar();
         } else {
             msg = "Preencha todos os campos corretamente.";
         }
