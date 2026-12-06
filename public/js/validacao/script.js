@@ -244,9 +244,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  function confirmarPedido() {
+   function confirmarPedido() {
+    let btn = document.querySelector('#btnConfirmar');
+    btn.disabled = true; // evita clique duplo e pedido repetido
+
     // envia o conteúdo do carrinho para o backend
-    fetch('/pedido/gravar', {
+    fetch('/pedidos/gravar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(listaCarrinho)
@@ -256,17 +259,25 @@ document.addEventListener('DOMContentLoaded', function () {
       })
       .then(function (corpo) {
         if (corpo.ok) {
-          alert('Pedido realizado com sucesso!');
+          console.log(corpo.ok)
+          console.log(corpo.id_pedido)
           listaCarrinho = [];
           localStorage.removeItem('carrinho');
-          atualizarContador();
-          abrirCarrinho();
-          calcularValorTotal();
+          window.location.href = '/pedidos/' + corpo.id_pedido + '/entrega';
         } else {
           alert(corpo.msg);
+          btn.disabled = false;
         }
+      })
+      .catch(function () {
+        alert('Erro de conexão com o servidor.');
+        btn.disabled = false;
       });
   }
+
+
+
+
 
   function excluirProdutoCarrinho() {
     let produtoIdExcluir = this.dataset.produto;

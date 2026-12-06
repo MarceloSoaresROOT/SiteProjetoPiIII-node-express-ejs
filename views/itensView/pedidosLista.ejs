@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GreenGo - Meus pedidos</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    body { background: #f6f8f5; }
+    .card-soft { border: 0; border-radius: 18px; box-shadow: 0 10px 26px rgba(20, 83, 45, 0.08); }
+    .table thead th { color: #198754; font-weight: 600; border-bottom: 2px solid #dcebe0; }
+  </style>
+</head>
+<body>
+
+<%
+  var moeda = function (v) {
+    return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  };
+
+  var statusClasses = {
+    'pendente': 'text-bg-warning',
+    'pago': 'text-bg-success',
+    'enviado': 'text-bg-info',
+    'entregue': 'text-bg-success',
+    'cancelado': 'text-bg-danger'
+  };
+%>
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold text-success d-flex align-items-center" href="/">
+      <img src="/imagens-produtos/imagens/img-site/logo-greengo.jpg" alt="Logo GreenGo" width="45" height="45" class="rounded me-2">
+      GreenGo
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPedidos">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menuPedidos">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/">Início</a></li>
+        <li class="nav-item"><a class="nav-link" href="/clientes">Cliente</a></li>
+        <li class="nav-item"><a class="nav-link" href="/fornecedores">Fornecedor</a></li>
+        <li class="nav-item"><a class="nav-link" href="/gestao-produtos">Gestão</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<header class="bg-white border-bottom py-4">
+  <div class="container text-center">
+    <h1 class="fw-bold text-success">Meus pedidos</h1>
+    <p class="text-muted mb-0">
+      <% if (pedidos && pedidos.length > 0) { %>
+        <%= pedidos.length %> <%= pedidos.length === 1 ? 'pedido realizado' : 'pedidos realizados' %>
+      <% } else { %>
+        Acompanhe aqui os pedidos que você fizer.
+      <% } %>
+    </p>
+  </div>
+</header>
+
+<main class="container my-5">
+  <div class="card card-soft">
+    <div class="card-body">
+
+      <% if (pedidos && pedidos.length > 0) { %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Data</th>
+                <th>Status</th>
+                <th class="text-end">Total</th>
+                <th class="text-end">Detalhes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% pedidos.forEach(function (p) {
+                   var statusTexto = p.status || 'Pendente';
+                   var statusClasse = statusClasses[String(statusTexto).toLowerCase()] || 'text-bg-secondary';
+              %>
+                <tr>
+                  <td class="fw-semibold">#<%= p.id_pedido %></td>
+                  <td><%= new Date(p.data_pedido).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) %></td>
+                  <td><span class="badge <%= statusClasse %>"><%= statusTexto %></span></td>
+                  <td class="text-end fw-semibold"><%= moeda(p.valor_total) %></td>
+                  <td class="text-end">
+                    <a href="/pedidos/<%= p.id_pedido %>" class="btn btn-sm btn-outline-success">
+                      <i class="bi bi-eye me-1"></i>Ver itens
+                    </a>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <div class="text-center py-5">
+          <i class="bi bi-receipt text-muted" style="font-size: 2.5rem;"></i>
+          <p class="text-muted mt-2 mb-3">Você ainda não fez nenhum pedido.</p>
+          <a href="/" class="btn btn-success">
+            <i class="bi bi-basket me-1"></i> Ver produtos
+          </a>
+        </div>
+      <% } %>
+
+    </div>
+  </div>
+
+  <% if (pedidos && pedidos.length > 0) { %>
+    <div class="text-end mt-4">
+      <a href="/" class="btn btn-success">
+        <i class="bi bi-basket me-1"></i> Fazer novo pedido
+      </a>
+    </div>
+  <% } %>
+</main>
+
+<footer class="bg-success text-white text-center py-3 mt-5">
+  <p class="mb-2">GreenGo © 2026</p>
+  <div class="footer-links-greengo">
+    <a href="/clientes">Cliente</a>
+    <a href="/fornecedores">Fornecedor</a>
+    <a href="/gestao-produtos">Gestão</a>
+    <a href="/">Início</a>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

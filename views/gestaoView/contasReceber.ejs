@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GreenGo - Contas a receber</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    body { background: #f6f8f5; }
+    .card-soft { border: 0; border-radius: 18px; box-shadow: 0 10px 26px rgba(20, 83, 45, 0.08); }
+    .table thead th { color: #198754; font-weight: 600; border-bottom: 2px solid #dcebe0; }
+  </style>
+</head>
+<body>
+
+<%
+  var moeda = function (v) {
+    return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  };
+
+  var formas = {
+    'PIX': 'PIX',
+    'CARTAO_CREDITO': 'Cartão de crédito',
+    'CARTAO_DEBITO': 'Cartão de débito',
+    'BOLETO': 'Boleto',
+    'DINHEIRO': 'Dinheiro'
+  };
+
+  var statusClasses = {
+    'PENDENTE': 'text-bg-warning',
+    'RECEBIDO': 'text-bg-success',
+    'CANCELADO': 'text-bg-danger'
+  };
+
+  var qtdPendentes = 0;
+  var totalPendente = 0;
+  contas.forEach(function (c) {
+    if (c.status === 'PENDENTE') {
+      qtdPendentes++;
+      totalPendente += Number(c.valor);
+    }
+  });
+%>
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold text-success d-flex align-items-center" href="/">
+      <img src="/imagens-produtos/imagens/img-site/logo-greengo.jpg" alt="Logo GreenGo" width="45" height="45" class="rounded me-2">
+      GreenGo
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuContas">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menuContas">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/">Início</a></li>
+        <li class="nav-item"><a class="nav-link" href="/gestao-produtos">Gestão</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<header class="bg-white border-bottom py-4">
+  <div class="container text-center">
+    <h1 class="fw-bold text-success">Contas a receber</h1>
+    <p class="text-muted mb-0">
+      <% if (qtdPendentes > 0) { %>
+        <%= qtdPendentes %> <%= qtdPendentes === 1 ? 'pagamento pendente' : 'pagamentos pendentes' %> · <%= moeda(totalPendente) %> a receber
+      <% } else { %>
+        Nenhum pagamento pendente.
+      <% } %>
+    </p>
+  </div>
+</header>
+
+<main class="container my-5">
+  <div class="card card-soft">
+    <div class="card-body">
+
+      <% if (contas.length > 0) { %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Data do pedido</th>
+                <th>Forma</th>
+                <th>Status</th>
+                <th>Recebido em</th>
+                <th class="text-end">Valor</th>
+                <th class="text-end">Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% contas.forEach(function (c) { %>
+                <tr>
+                  <td class="fw-semibold">
+                    <a href="/pedidos/<%= c.id_pedido %>" class="text-success text-decoration-none">#<%= c.id_pedido %></a>
+                  </td>
+                  <td><%= new Date(c.data_pedido).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) %></td>
+                  <td><%= formas[c.forma_pagamento] || c.forma_pagamento || '-' %></td>
+                  <td><span class="badge <%= statusClasses[c.status] || 'text-bg-secondary' %>"><%= c.status %></span></td>
+                  <td><%= c.data_recebimento ? new Date(c.data_recebimento).toLocaleDateString('pt-BR') : '-' %></td>
+                  <td class="text-end fw-semibold"><%= moeda(c.valor) %></td>
+                  <td class="text-end">
+                    <% if (c.status === 'PENDENTE') { %>
+                      <button type="button"
+                              class="btn btn-sm btn-success btnConfirmarRecebimento"
+                              data-pedido="<%= c.id_pedido %>"
+                              data-valor="<%= moeda(c.valor) %>">
+                        <i class="bi bi-check2-circle me-1"></i>Confirmar recebimento
+                      </button>
+                    <% } else { %>
+                      <span class="text-muted">-</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <div class="text-center py-5">
+          <i class="bi bi-cash-stack text-muted" style="font-size: 2.5rem;"></i>
+          <p class="text-muted mt-2 mb-0">Nenhum pagamento registrado ainda.</p>
+        </div>
+      <% } %>
+
+    </div>
+  </div>
+</main>
+
+<footer class="bg-success text-white text-center py-3 mt-5">
+  <p class="mb-0">GreenGo © 2026</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/contasReceber/confirmar-recebimento.js"></script>
+
+</body>
+</html>

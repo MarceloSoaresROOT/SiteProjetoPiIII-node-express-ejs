@@ -92,7 +92,15 @@ class loteModel {
     return Number(rows[0].total || 0);
     }
 
-      
+      async devolverLote(id_lote, quantidade) 
+      {
+
+            let sql = `UPDATE tb_lote
+                    SET quantidade_atual = quantidade_atual + ?
+                    WHERE id_lote = ?`;
+
+            return await banco.ExecutaComando(sql, [quantidade, id_lote]);
+    }
     
     async buscarLotes(id_produto,qnt) {
 

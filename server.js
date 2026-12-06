@@ -24,10 +24,10 @@ app.use("/marcas", require("./routes/marcasRoute"));
 app.use("/categorias", require("./routes/categoriaRoute"));
 app.use("/categorias", require("./routes/categoriaRoute"));
 app.use("/funcionarios", require("./routes/pessoaFisicaRoute"));
-app.use("/pedido",require("./routes/pedidoRoute"))
+app.use("/pedidos",require("./routes/pedidoRoute"))
 app.use("/promocoes",require("./routes/promocaoRoute"));
-
-
+app.use('/contas-receber', require("./routes/contasReceberRoute"));
+require("./jobs/expirarPedidos").iniciar();
 
 
 
