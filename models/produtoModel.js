@@ -90,9 +90,12 @@ class ProdutoModel {
 
     async cadastrar() {
         if (this.#id_produto == 0) {
+            // Produto novo SEMPRE começa com estoque 0.
+            // O estoque só entra por Efetuar Compra
+            // (cada compra cria um lote e soma no qnt).
             let sql = `insert into tb_produto
                 (nome, descricao, preco, prd_imagem, ativo, qnt, id_marca, id_categoria)
-                values (?, ?, ?, ?, ?, ?, ?, ?)`;
+                values (?, ?, ?, ?, ?, 0, ?, ?)`;
 
             let valores = [
                 this.#nome,
@@ -100,15 +103,16 @@ class ProdutoModel {
                 this.#preco,
                 this.#produtoImagem,
                 this.#ativo,
-                this.#qnt,
                 this.#id_marca,
                 this.#id_categoria,
             ];
 
             return await conexao.ExecutaComandoNonQuery(sql, valores);
         } else {
+            // O qnt NÃO é alterado aqui: o estoque só muda
+            // por Compra, Pedido, Descarte e Devolução.
             let sql = `update tb_produto set
-                nome = ?, descricao = ?, preco = ?, prd_imagem = ?, ativo = ?, qnt = ?, id_marca = ?,
+                nome = ?, descricao = ?, preco = ?, prd_imagem = ?, ativo = ?, id_marca = ?,
                 id_categoria = ? 
                 where id_produto = ?`;
 
@@ -118,7 +122,6 @@ class ProdutoModel {
                 this.#preco,
                 this.#produtoImagem,
                 this.#ativo,
-                this.#qnt,
                 this.#id_marca,
                 this.#id_categoria,
                 this.#id_produto

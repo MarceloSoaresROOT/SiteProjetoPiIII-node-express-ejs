@@ -104,9 +104,19 @@
     <div class="collapse navbar-collapse" id="menuGestao">
       <ul class="navbar-nav ms-auto">
         <li class="nav-item"><a class="nav-link" href="/">Início</a></li>
-        <li class="nav-item"><a class="nav-link" href="/clientes">Cliente</a></li>
-        <li class="nav-item"><a class="nav-link" href="/fornecedores">Fornecedor</a></li>
         <li class="nav-item"><a class="nav-link active" href="/gestao-produtos">Gestão</a></li>
+        <% if (funcionarioLogado) { %>
+          <li class="nav-item d-flex align-items-center ms-lg-3">
+            <span class="text-muted small me-2">
+              <i class="bi bi-person-circle"></i>
+              <%= funcionarioLogado.nome %>
+            </span>
+            <a href="/logout"
+               class="btn btn-sm btn-outline-success rounded-pill px-3">
+              <i class="bi bi-box-arrow-right"></i> Sair
+            </a>
+          </li>
+        <% } %>
       </ul>
     </div>
   </div>
@@ -327,13 +337,7 @@
 
 
 <footer class="bg-success text-white text-center py-3 mt-5">
-  <p class="mb-2">GreenGo © 2026</p>
-  <div class="footer-links-greengo">
-    <a href="/clientes">Cliente</a>
-    <a href="/fornecedor">Fornecedor</a>
-    <a href="/gestao-produtos">Gestão</a>
-    <a href="/">Início</a>
-  </div>
+  <p class="mb-0">GreenGo © 2026</p>
 </footer>
 
 

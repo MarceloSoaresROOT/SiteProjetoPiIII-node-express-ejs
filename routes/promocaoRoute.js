@@ -1,11 +1,14 @@
 const express = require('express');
-const PromocaoController = require('../controllers/promocaoController');
+const promocaoController = require('../controllers/promocaoController');
+
 const router = express.Router();
 
-let controller = new PromocaoController();
+let controller = new promocaoController();
 
-// rota cadastro de promocao
-router.get('/', controller.listarLotePromo);
-router.post('/cadastrar',controller.gravarPromo);
-router.post('/editar',controller.atualizarPromo);
+// Definir Promoção (RF_F5)
+router.get('/', controller.promocaoView);
+router.post('/gravar', controller.gravar);
+router.post('/encerrar', controller.encerrar);
+router.get('/itens/:id', controller.itens);
+
 module.exports = router;

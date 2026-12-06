@@ -5,9 +5,9 @@ const router = express.Router();
 
 let controller = new descarteController();
 
-// tela de devoluções e descartes
+// Efetuar Descarte (RF_F10)
 router.get('/', controller.descarteView);
-// registra uma devolução (cada item vai para o estoque ou para o descarte)
-router.post('/devolucao', controller.registrarDevolucao);
+router.post('/gravar', controller.gravar);
+router.get('/itens/:id', controller.itens);
 
 module.exports = router;

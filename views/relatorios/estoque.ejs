@@ -1,0 +1,206 @@
+<%- include('partials/topo', {
+      titulo: 'Posição de estoque',
+      subtitulo: 'Quantidade e valor dos produtos em estoque hoje, a custo e a preço de venda.'
+    }) %>
+
+<%
+  function moeda(v) {
+    return Number(v).toLocaleString('pt-BR',
+      { style: 'currency', currency: 'BRL' });
+  }
+  function nomeDe(lista, id, padrao) {
+    for (let i = 0; i < lista.length; i++) {
+      if (lista[i].id == id) { return lista[i].nome; }
+    }
+    return padrao;
+  }
+  let divergentes = linhas.filter(function (l) {
+    return l.estoque != l.qnt_cadastro;
+  }).length;
+%>
+
+<!-- ===================== FILTROS ===================== -->
+<div class="card card-soft mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/relatorios/estoque"
+          id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="categoria" class="form-label">Categoria</label>
+        <select class="form-select" id="categoria" name="categoria">
+          <option value="0">Todas</option>
+          <% categorias.forEach(function (c) { %>
+            <option value="<%= c.id %>"
+              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
+              <%= c.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="marca" class="form-label">Marca</label>
+        <select class="form-select" id="marca" name="marca">
+          <option value="0">Todas</option>
+          <% marcas.forEach(function (m) { %>
+            <option value="<%= m.id %>"
+              <%= m.id == filtros.id_marca ? "selected" : "" %>>
+              <%= m.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="zerados"
+                 name="zerados" value="S" <%= filtros.zerados ? "checked" : "" %>>
+          <label class="form-check-label" for="zerados">
+            Mostrar produtos zerados
+          </label>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-lg-3 d-flex gap-2 justify-content-end">
+        <a href="/relatorios/estoque"
+           class="btn btn-light border rounded-pill px-4">Limpar</a>
+        <button type="submit" class="btn btn-success rounded-pill px-4">
+          <i class="bi bi-funnel me-1"></i> Filtrar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<p class="small text-muted">
+  <strong>Filtros:</strong>
+  categoria <%= nomeDe(categorias, filtros.id_categoria, "Todas") %>;
+  marca <%= nomeDe(marcas, filtros.id_marca, "Todas") %>;
+  <%= filtros.zerados ? "com" : "sem" %> produtos zerados.
+</p>
+
+<!-- ===================== TOTAIS ===================== -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Unidades em estoque</div>
+        <div class="valor"><%= totais.estoque %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Valor a custo</div>
+        <div class="valor"><%= moeda(totais.custo) %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Valor a preço de venda</div>
+        <div class="valor"><%= moeda(totais.venda) %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Diferença (lucro potencial)</div>
+        <div class="valor text-success"><%= moeda(totais.diferenca) %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RESULTADO ===================== -->
+<div class="card card-soft">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Marca</th>
+            <th class="text-end">Estoque</th>
+            <th class="text-center">Lotes</th>
+            <th>Validade mais próxima</th>
+            <th class="text-end">Preço</th>
+            <th class="text-end">Valor a custo</th>
+            <th class="text-end">Valor de venda</th>
+            <th class="text-end">Diferença</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (linhas.length == 0) { %>
+            <tr>
+              <td colspan="9" class="text-center text-muted py-4">
+                Nenhum produto encontrado com esses filtros.
+              </td>
+            </tr>
+          <% } %>
+          <% linhas.forEach(function (l) { %>
+            <tr class="<%= l.estoque == 0 ? 'text-muted' : '' %>">
+              <td>
+                <span class="fw-semibold"><%= l.nome %></span>
+                <div class="small text-muted"><%= l.categoria %></div>
+              </td>
+              <td><%= l.marca %></td>
+              <td class="text-end">
+                <%= l.estoque %>
+                <% if (l.estoque != l.qnt_cadastro) { %>
+                  <div class="small text-warning-emphasis"
+                       title="O estoque do cadastro do produto é diferente da soma dos lotes">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    cadastro: <%= l.qnt_cadastro %>
+                  </div>
+                <% } %>
+              </td>
+              <td class="text-center"><%= l.lotes %></td>
+              <td><%= l.validade_proxima %></td>
+              <td class="text-end"><%= moeda(l.preco) %></td>
+              <td class="text-end">
+                <%= moeda(l.valor_custo) %>
+                <% if (l.qtd_sem_custo > 0) { %>
+                  <div class="small text-muted"><%= l.qtd_sem_custo %> un. sem custo</div>
+                <% } %>
+              </td>
+              <td class="text-end"><%= moeda(l.valor_venda) %></td>
+              <td class="text-end"><%= moeda(l.diferenca) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+        <% if (linhas.length > 0) { %>
+          <tfoot>
+            <tr>
+              <td colspan="2">Total</td>
+              <td class="text-end"><%= totais.estoque %></td>
+              <td colspan="3"></td>
+              <td class="text-end"><%= moeda(totais.custo) %></td>
+              <td class="text-end"><%= moeda(totais.venda) %></td>
+              <td class="text-end"><%= moeda(totais.diferenca) %></td>
+            </tr>
+          </tfoot>
+        <% } %>
+      </table>
+    </div>
+    <p class="small text-muted mt-3 mb-0">
+      Estoque = soma dos lotes do produto. Valor a custo = quantidade de cada
+      lote x custo pago na compra. Valor de venda = estoque x preço atual.
+      Diferença = valor de venda menos valor a custo, só dos lotes que têm custo.
+      <% if (totais.semCusto > 0) { %>
+        <%= totais.semCusto %> produto(s) têm unidades "sem custo"
+        (lotes que não entraram por Efetuar Compra).
+      <% } %>
+      <% if (divergentes > 0) { %>
+        <br><i class="bi bi-exclamation-triangle"></i>
+        <%= divergentes %> produto(s) com o estoque do cadastro diferente da
+        soma dos lotes: vale conferir.
+      <% } %>
+    </p>
+  </div>
+</div>
+
+<%- include('partials/rodape') %>
