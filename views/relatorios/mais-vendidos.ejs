@@ -1,0 +1,169 @@
+<%- include('partials/topo', {
+      titulo: 'Produtos mais vendidos',
+      subtitulo: 'Ranking por quantidade vendida, com o valor vendido de cada produto.'
+    }) %>
+
+<%
+  function moeda(v) {
+    return Number(v).toLocaleString('pt-BR',
+      { style: 'currency', currency: 'BRL' });
+  }
+  // padrao = texto quando nada foi escolhido
+  function nomeDe(lista, id, padrao) {
+    for (let i = 0; i < lista.length; i++) {
+      if (lista[i].id == id) { return lista[i].nome; }
+    }
+    return padrao;
+  }
+%>
+
+<!-- ===================== FILTROS ===================== -->
+<div class="card card-soft mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/relatorios/mais-vendidos"
+          id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="inicio" class="form-label">Data inicial</label>
+        <input type="date" class="form-control" id="inicio"
+               name="inicio" value="<%= filtros.inicio %>">
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label for="fim" class="form-label">Data final</label>
+        <input type="date" class="form-control" id="fim"
+               name="fim" value="<%= filtros.fim %>">
+        <div class="invalid-feedback">Depois da data inicial.</div>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="categoria" class="form-label">Categoria</label>
+        <select class="form-select" id="categoria" name="categoria">
+          <option value="0">Todas</option>
+          <% categorias.forEach(function (c) { %>
+            <option value="<%= c.id %>"
+              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
+              <%= c.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="marca" class="form-label">Marca</label>
+        <select class="form-select" id="marca" name="marca">
+          <option value="0">Todas</option>
+          <% marcas.forEach(function (m) { %>
+            <option value="<%= m.id %>"
+              <%= m.id == filtros.id_marca ? "selected" : "" %>>
+              <%= m.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="fornecedor" class="form-label">Fornecedor</label>
+        <select class="form-select" id="fornecedor" name="fornecedor">
+          <option value="0">Todos</option>
+          <% fornecedores.forEach(function (fo) { %>
+            <option value="<%= fo.id %>"
+              <%= fo.id == filtros.id_fornecedor ? "selected" : "" %>>
+              <%= fo.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="limite" class="form-label">Mostrar</label>
+        <select class="form-select" id="limite" name="limite">
+          <option value="10" <%= filtros.limite == 10 ? "selected" : "" %>>Top 10</option>
+          <option value="20" <%= filtros.limite == 20 ? "selected" : "" %>>Top 20</option>
+          <option value="0" <%= filtros.limite == 0 ? "selected" : "" %>>Todos</option>
+        </select>
+      </div>
+
+      <div class="col-12 d-flex gap-2 justify-content-end">
+        <a href="/relatorios/mais-vendidos"
+           class="btn btn-light border rounded-pill px-4">Limpar</a>
+        <button type="submit" class="btn btn-success rounded-pill px-4">
+          <i class="bi bi-funnel me-1"></i> Filtrar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<% if (erro) { %>
+  <div class="alert alert-danger"><%= erro %></div>
+<% } %>
+
+<!-- filtros aplicados (aparece também na impressão) -->
+<p class="small text-muted">
+  <strong>Filtros:</strong> período <%= periodoBR %>;
+  categoria <%= nomeDe(categorias, filtros.id_categoria, "Todas") %>;
+  marca <%= nomeDe(marcas, filtros.id_marca, "Todas") %>;
+  fornecedor <%= nomeDe(fornecedores, filtros.id_fornecedor, "Todos") %>;
+  <%= filtros.limite == 0 ? "todos" : "top " + filtros.limite %>.
+</p>
+
+<!-- ===================== RESULTADO ===================== -->
+<div class="card card-soft">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Produto</th>
+            <th>Categoria</th>
+            <th>Marca</th>
+            <th>Fornecedor</th>
+            <th class="text-center">Pedidos</th>
+            <th class="text-end">Qtd. vendida</th>
+            <th class="text-end">Valor vendido</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (linhas.length == 0) { %>
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                Nenhuma venda encontrada com esses filtros.
+              </td>
+            </tr>
+          <% } %>
+          <% linhas.forEach(function (l, i) { %>
+            <tr>
+              <td><%= i + 1 %>º</td>
+              <td class="fw-semibold"><%= l.nome %></td>
+              <td><%= l.categoria %></td>
+              <td><%= l.marca %></td>
+              <td class="<%= l.fornecedor == 'Sem fornecedor' ? 'text-muted' : '' %>">
+                <%= l.fornecedor %>
+              </td>
+              <td class="text-center"><%= l.pedidos %></td>
+              <td class="text-end"><%= l.quantidade %></td>
+              <td class="text-end"><%= moeda(l.valor) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+        <% if (linhas.length > 0) { %>
+          <tfoot>
+            <tr>
+              <td colspan="6">Total</td>
+              <td class="text-end"><%= totalQtd %></td>
+              <td class="text-end"><%= moeda(totalValor) %></td>
+            </tr>
+          </tfoot>
+        <% } %>
+      </table>
+    </div>
+    <p class="small text-muted mt-3 mb-0">
+      O mesmo produto pode aparecer em mais de uma linha quando foi
+      vendido de lotes de fornecedores diferentes.
+      "Sem fornecedor" = lote que não entrou por Efetuar Compra.
+    </p>
+  </div>
+</div>
+
+<%- include('partials/rodape') %>

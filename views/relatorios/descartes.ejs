@@ -1,0 +1,230 @@
+<%- include('partials/topo', {
+      titulo: 'Descartes no período',
+      subtitulo: 'Cada lote descartado, com fornecedor, funcionário, motivo e prejuízo.'
+    }) %>
+
+<%
+  function moeda(v) {
+    return Number(v).toLocaleString('pt-BR',
+      { style: 'currency', currency: 'BRL' });
+  }
+  function nomeDe(lista, id) {
+    for (let i = 0; i < lista.length; i++) {
+      if (lista[i].id == id) { return lista[i].nome; }
+    }
+    return "Todos";
+  }
+%>
+
+<!-- ===================== FILTROS ===================== -->
+<div class="card card-soft mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/relatorios/descartes"
+          id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="inicio" class="form-label">Data inicial</label>
+        <input type="date" class="form-control" id="inicio"
+               name="inicio" value="<%= filtros.inicio %>">
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label for="fim" class="form-label">Data final</label>
+        <input type="date" class="form-control" id="fim"
+               name="fim" value="<%= filtros.fim %>">
+        <div class="invalid-feedback">Depois da data inicial.</div>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="fornecedor" class="form-label">Fornecedor</label>
+        <select class="form-select" id="fornecedor" name="fornecedor">
+          <option value="0">Todos</option>
+          <% fornecedores.forEach(function (fo) { %>
+            <option value="<%= fo.id %>"
+              <%= fo.id == filtros.id_fornecedor ? "selected" : "" %>>
+              <%= fo.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="funcionario" class="form-label">Funcionário</label>
+        <select class="form-select" id="funcionario" name="funcionario">
+          <option value="0">Todos</option>
+          <% funcionarios.forEach(function (fu) { %>
+            <option value="<%= fu.id %>"
+              <%= fu.id == filtros.id_funcionario ? "selected" : "" %>>
+              <%= fu.nome %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="motivo" class="form-label">Motivo</label>
+        <select class="form-select" id="motivo" name="motivo">
+          <option value="">Todos</option>
+          <% motivos.forEach(function (m) { %>
+            <option value="<%= m %>"
+              <%= m == filtros.motivo ? "selected" : "" %>>
+              <%= m %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="min" class="form-label">Prejuízo mín. (R$)</label>
+        <input type="number" class="form-control" id="min" name="min"
+               min="0" step="0.01"
+               value="<%= filtros.prejuizo_min == null ? '' : filtros.prejuizo_min %>">
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label for="max" class="form-label">Prejuízo máx. (R$)</label>
+        <input type="number" class="form-control" id="max" name="max"
+               min="0" step="0.01"
+               value="<%= filtros.prejuizo_max == null ? '' : filtros.prejuizo_max %>">
+        <div class="invalid-feedback">Maior ou igual ao mínimo.</div>
+      </div>
+
+      <div class="col-lg-8 d-flex gap-2 justify-content-end">
+        <a href="/relatorios/descartes"
+           class="btn btn-light border rounded-pill px-4">Limpar</a>
+        <button type="submit" class="btn btn-success rounded-pill px-4">
+          <i class="bi bi-funnel me-1"></i> Filtrar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<% if (erro) { %>
+  <div class="alert alert-danger"><%= erro %></div>
+<% } %>
+
+<%
+  // texto dos filtros aplicados (aparece na impressão)
+  let textoFiltros = "período " + periodoBR +
+    "; fornecedor " + nomeDe(fornecedores, filtros.id_fornecedor) +
+    "; funcionário " + nomeDe(funcionarios, filtros.id_funcionario) +
+    "; motivo " + (filtros.motivo || "Todos");
+  if (filtros.prejuizo_min != null) {
+    textoFiltros += "; prejuízo a partir de " + moeda(filtros.prejuizo_min);
+  }
+  if (filtros.prejuizo_max != null) {
+    textoFiltros += "; prejuízo até " + moeda(filtros.prejuizo_max);
+  }
+%>
+<p class="small text-muted">
+  <strong>Filtros:</strong> <%= textoFiltros %>.
+</p>
+
+<!-- ===================== TOTAIS ===================== -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Lotes descartados</div>
+        <div class="valor"><%= linhas.length %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Quantidade descartada</div>
+        <div class="valor"><%= totalQtd %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Prejuízo total</div>
+        <div class="valor text-danger"><%= moeda(totalPrejuizo) %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RESULTADO ===================== -->
+<div class="card card-soft">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Nº</th>
+            <th>Data</th>
+            <th>Produto</th>
+            <th>Lote</th>
+            <th>Fornecedor</th>
+            <th>Funcionário</th>
+            <th>Motivo</th>
+            <th class="text-end">Qtd.</th>
+            <th class="text-end">Custo unit.</th>
+            <th class="text-end">Prejuízo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (linhas.length == 0) { %>
+            <tr>
+              <td colspan="10" class="text-center text-muted py-4">
+                Nenhum descarte encontrado com esses filtros.
+              </td>
+            </tr>
+          <% } %>
+          <% linhas.forEach(function (l) { %>
+            <tr>
+              <td><%= l.id_descarte %></td>
+              <td class="text-nowrap"><%= l.data %></td>
+              <td class="fw-semibold"><%= l.nome %></td>
+              <td><%= l.lote %></td>
+              <td class="<%= l.fornecedor == 'Sem fornecedor' ? 'text-muted' : '' %>">
+                <%= l.fornecedor %>
+              </td>
+              <td><%= l.funcionario %></td>
+              <td>
+                <%= l.motivo %>
+                <% if (l.observacao) { %>
+                  <div class="small text-muted"><%= l.observacao %></div>
+                <% } %>
+              </td>
+              <td class="text-end"><%= l.quantidade %></td>
+              <td class="text-end">
+                <%= l.custo == null ? "-" : moeda(l.custo) %>
+              </td>
+              <td class="text-end text-nowrap">
+                <% if (l.prejuizo == null) { %>
+                  <span class="text-muted">sem custo</span>
+                <% } else { %>
+                  <%= moeda(l.prejuizo) %>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+        <% if (linhas.length > 0) { %>
+          <tfoot>
+            <tr>
+              <td colspan="7">Total</td>
+              <td class="text-end"><%= totalQtd %></td>
+              <td></td>
+              <td class="text-end"><%= moeda(totalPrejuizo) %></td>
+            </tr>
+          </tfoot>
+        <% } %>
+      </table>
+    </div>
+    <p class="small text-muted mt-3 mb-0">
+      Prejuízo = quantidade descartada x custo unitário pago na compra do lote.
+      <% if (semCusto > 0) { %>
+        <%= semCusto %> linha(s) "sem custo": o lote não entrou por
+        Efetuar Compra, então não entra no total.
+      <% } %>
+      Quando há filtro de prejuízo, as linhas "sem custo" não aparecem.
+    </p>
+  </div>
+</div>
+
+<%- include('partials/rodape') %>
