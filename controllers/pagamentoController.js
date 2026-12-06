@@ -36,7 +36,7 @@ class PagamentoController
             let itens = await new item_pedido().listarPorPedido(pedido.id_pedido);
             let conta = await new ContaReceber().obterPorPedido(pedido.id_pedido);
 
-            res.render("pagamentoView/pagamentoTela", { pedido, itens, entrega, endereco, conta });
+            res.render("pagamento/pagamentoTela", { pedido, itens, entrega, endereco, conta });
         } catch (erro) {
             console.log(erro);
             res.status(500).send("Erro ao abrir a tela de pagamento.");
