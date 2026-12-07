@@ -111,7 +111,7 @@ class ProdutoModel {
         } else {
             // O qnt NÃO é alterado aqui: o estoque só muda
             // por Compra, Pedido, Descarte e Devolução.
-            let sql = `update tb_produto set
+            let sql = `  tb_produto set
                 nome = ?, descricao = ?, preco = ?, prd_imagem = ?, ativo = ?, id_marca = ?,
                 id_categoria = ? 
                 where id_produto = ?`;
