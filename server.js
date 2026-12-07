@@ -43,7 +43,7 @@ app.use("/pedidos",require("./routes/pedidoRoute"))
 app.use("/clientes", autenticar,
     require("./routes/clientesRoute"));
 app.use("/fornecedores", autenticar,
-    require("./routes/fornecedorRoute"));
+    require("./routes/pessoaJuridicaRoute"));
 app.use("/produtos", autenticar,
     require("./routes/produtosRoute"));
 app.use("/marcas", autenticar,
@@ -51,7 +51,7 @@ app.use("/marcas", autenticar,
 app.use("/categorias", autenticar,
     require("./routes/categoriaRoute"));
 app.use("/funcionarios", autenticar,
-    require("./routes/funcionarioRoute"));
+    require("./routes/pessoaFisicaRoute"));
 app.use("/compras", autenticar,
     require("./routes/compraRoute"));
 app.use("/promocoes", autenticar,
