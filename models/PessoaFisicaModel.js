@@ -14,9 +14,11 @@ class PessoaFisicaModel {
     #email;
     #matricula;
     #cargo;
+    #telefone;
 
+    // telefone é opcional (8º parâmetro) para não quebrar os "new" que já existem
     constructor(id_pessoa, nome, cpf, nascimento,
-                email, matricula, cargo) {
+                email, matricula, cargo, telefone) {
         this.#id_pessoa = id_pessoa;
         this.#nome = nome;
         this.#cpf = cpf;
@@ -24,6 +26,7 @@ class PessoaFisicaModel {
         this.#email = email;
         this.#matricula = matricula;
         this.#cargo = cargo;
+        this.#telefone = telefone;
     }
 
     get id_pessoa() { return this.#id_pessoa; }
@@ -47,9 +50,12 @@ class PessoaFisicaModel {
     get cargo() { return this.#cargo; }
     set cargo(cargo) { this.#cargo = cargo; }
 
+    get telefone() { return this.#telefone; }
+    set telefone(telefone) { this.#telefone = telefone; }
+
     // Grava em tb_pessoa_fisica usando o id_pessoa que veio do PessoaModel.
     // Se não tiver matrícula (cliente), matrícula, cargo e data_admissao vão NULL.
-    async gravar() {
+    async cadastrar() {
 
         let ehFuncionario = this.#matricula !== null
             && this.#matricula !== undefined
@@ -86,6 +92,42 @@ class PessoaFisicaModel {
         );
 
         return rows.length > 0;
+    }
+
+    // Dados pessoais completos (tb_pessoa INNER JOIN tb_pessoa_fisica)
+    // Usado na tela de perfil. Retorna o model preenchido ou null.
+    async buscarPerfil(id_pessoa) {
+
+        let sql = `
+            SELECT p.id_pessoa, p.email, p.telefone,
+                   pf.nome, pf.cpf, pf.data_nascimento,
+                   pf.matricula, pf.cargo
+              FROM tb_pessoa p
+             INNER JOIN tb_pessoa_fisica pf
+                ON pf.id_pessoa = p.id_pessoa
+             WHERE p.id_pessoa = ?
+               AND p.tipo_pessoa = 'PF'
+               AND p.ativo = 'S'
+        `;
+
+        let rows = await conexao.ExecutaComando(sql, [id_pessoa]);
+
+        if (rows.length > 0) {
+            let row = rows[0];
+
+            return new PessoaFisicaModel(
+                row["id_pessoa"],
+                row["nome"],
+                row["cpf"],
+                row["data_nascimento"],
+                row["email"],
+                row["matricula"],
+                row["cargo"],
+                row["telefone"]
+            );
+        }
+
+        return null;
     }
 
     // Confere e-mail e senha de um funcionário ATIVO.

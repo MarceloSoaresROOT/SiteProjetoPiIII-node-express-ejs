@@ -1,5 +1,7 @@
 const PessoaFisicaModel = require("../models/PessoaFisicaModel");
 const PessoaModel = require("../models/PessoaModel");
+const EnderecoModel = require("../models/EnderecoModel");
+// const DevolucaoModel = require("../models/DevolucaoModel");
 
 
 class pessoaController {
@@ -65,6 +67,68 @@ class pessoaController {
         }
 
         res.send({ ok: ok, msg: msg });
+    }
+
+    // GET /perfil
+    async perfil(req, res) {
+
+        // só entra quem está logado como cliente
+        if (!req.session.cliente) {
+            return res.redirect("/");
+        }
+
+        try {
+            let idPessoa = req.session.cliente.id_pessoa;
+
+            // aba 1: dados pessoais (inner join tb_pessoa + tb_pessoa_fisica)
+            let pessoa = await new PessoaFisicaModel().buscarPerfil(idPessoa);
+
+            if (pessoa == null) {
+                delete req.session.cliente;
+                return res.redirect("/");
+            }
+
+            // aba 2: endereços
+            let enderecos = await new EnderecoModel().listarPorPessoa(idPessoa);
+
+            // aba 3: devoluções
+            // let devolucoes = await new DevolucaoModel().listarPorPessoa(idPessoa);
+
+            // objetos simples, com as datas já formatadas, para o EJS só exibir
+            let perfil = {
+                primeiroNome: pessoa.nome ? pessoa.nome.split(" ")[0] : "",
+                nome: pessoa.nome,
+                cpf: pessoa.cpf,
+                email: pessoa.email,
+                telefone: pessoa.telefone || "",
+                nascimento: pessoa.nascimento
+                    ? new Date(pessoa.nascimento).toLocaleDateString("pt-BR")
+                    : ""
+            };
+
+            // let listaDevolucoes = [];
+            // for (let i = 0; i < devolucoes.length; i++) {
+            //     listaDevolucoes.push({
+            //         id_devolucao: devolucoes[i].id_devolucao,
+            //         id_pedido: devolucoes[i].id_pedido,
+            //         data: devolucoes[i].data_devolucao
+            //             ? new Date(devolucoes[i].data_devolucao).toLocaleString("pt-BR")
+            //             : "",
+            //         motivo: devolucoes[i].motivo || "",
+            //         status: devolucoes[i].status,
+            //         itens: devolucoes[i].itens
+            //     });
+            // }
+
+            res.render("perfil/perfil", {
+                perfil: perfil,
+                enderecos: enderecos,
+                // devolucoes: listaDevolucoes
+            });
+        } catch (erro) {
+            console.log(erro);
+            res.redirect("/");
+        }
     }
 }
 

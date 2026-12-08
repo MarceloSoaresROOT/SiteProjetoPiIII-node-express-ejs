@@ -40,6 +40,7 @@ app.use("/", require("./routes/hortifrutirouter"));
 
 // Pedidos: só para cliente logado
 app.use("/pedidos", autenticarCliente, require("./routes/pedidoRoute"));
+app.use("/perfil", autenticarCliente, require("./routes/pessoaRoute"));
 
 // Rotas da Gestão: só para funcionário logado
 app.use("/clientes", autenticar,
