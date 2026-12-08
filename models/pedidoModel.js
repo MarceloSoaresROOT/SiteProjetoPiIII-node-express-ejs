@@ -118,7 +118,7 @@ class Pedido
     async cadastrar()
     {
         let sql = "insert into tb_pedido (id_pessoa,data_pedido,valor_total,status) values(?,?,?,?)"
-        let valores = [1,this.#data_pedido,this.#valor_total,this.#status]
+        let valores = [this.#id_pessoa,this.#data_pedido,this.#valor_total,this.#status]
         let result = await banco.ExecutaComandoLastInserted(sql,valores);
 
         if(result)

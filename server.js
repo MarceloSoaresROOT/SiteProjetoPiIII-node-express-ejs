@@ -1,7 +1,7 @@
 const express = require("express");
 const path = require("path");
 const session = require("express-session");
-const autenticar = require("./middlewares/autenticacao");
+const {autenticar, autenticarCliente} = require("./middlewares/autenticacao");
 const app = express();
 
 // Configurações do EJS
@@ -17,7 +17,7 @@ app.use(express.json());
 // Lê formulários HTML comuns (ex.: tela de login)
 app.use(express.urlencoded({ extended: true }));
 
-// Sessão: guarda o funcionário logado
+// Sessão: guarda o funcionário e o cliente logados
 app.use(session({
     secret: "greengo-pi3-2026",
     resave: false,
@@ -25,11 +25,11 @@ app.use(session({
     cookie: { maxAge: 1000 * 60 * 60 * 2 } // 2 horas
 }));
 
-// Deixa o funcionário logado disponível em TODAS
-// as views (ex.: nome e botão Sair no menu)
+// Deixa o funcionário e o cliente logados disponíveis
+// em TODAS as views (menu, botão Sair, etc.)
 app.use(function (req, res, next) {
-    res.locals.funcionarioLogado =
-        req.session.funcionario || null;
+    res.locals.funcionarioLogado = req.session.funcionario || null;
+    res.locals.cliente = req.session.cliente || null;
     next();
 });
 
@@ -37,21 +37,21 @@ app.use(function (req, res, next) {
 // server.use("/api", require("./routes/apirouter"));
 app.use("/", require("./routes/loginRoute"));
 app.use("/", require("./routes/hortifrutirouter"));
-app.use("/pedidos",require("./routes/pedidoRoute"))
+
+// Pedidos: só para cliente logado
+app.use("/pedidos", autenticarCliente, require("./routes/pedidoRoute"));
 
 // Rotas da Gestão: só para funcionário logado
 app.use("/clientes", autenticar,
     require("./routes/clientesRoute"));
 app.use("/fornecedores", autenticar,
     require("./routes/pessoaJuridicaRoute"));
-app.use("/produtos", autenticar,
+app.use("/produtos",
     require("./routes/produtosRoute"));
 app.use("/marcas", autenticar,
     require("./routes/marcasRoute"));
 app.use("/categorias", autenticar,
     require("./routes/categoriaRoute"));
-app.use("/funcionarios", autenticar,
-    require("./routes/pessoaFisicaRoute"));
 app.use("/compras", autenticar,
     require("./routes/compraRoute"));
 app.use("/promocoes", autenticar,
@@ -62,10 +62,6 @@ app.use("/relatorios", autenticar,
     require("./routes/relatorioRoute"));
 app.use('/contas-receber', autenticar, require("./routes/contasReceberRoute"));
 require("./jobs/expirarPedidos").iniciar();
-
-
-
-
 
 
 // Tratamento de erros (ex.: banco fora do ar)

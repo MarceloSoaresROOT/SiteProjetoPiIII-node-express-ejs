@@ -7,7 +7,7 @@ class pedidoItensController
     async listar(req, res)
     {
         try {
-            let idPessoa = 1; // padrão até o login ficar pronto
+            let idPessoa = req.session.cliente.id_pessoa;   
 
             let pedidos = await new pedidoModel().listarPorPessoa(idPessoa);
 

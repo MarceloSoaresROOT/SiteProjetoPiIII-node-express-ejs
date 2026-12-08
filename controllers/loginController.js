@@ -1,4 +1,4 @@
-const FuncionarioModel = require("../models/funcionarioModel");
+const PessoaFisicaModel = require("../models/PessoaFisicaModel");
 
 class loginController {
 
@@ -29,7 +29,7 @@ class loginController {
             });
         }
 
-        let funcionario = new FuncionarioModel();
+        let funcionario = new PessoaFisicaModel();
         let logado = await funcionario.autenticar(
             email, senha
         );
@@ -57,6 +57,51 @@ class loginController {
         req.session.destroy(function () {
             res.redirect("/login");
         });
+    }
+
+    // POST /cliente/login  (modal da loja, responde JSON {ok, msg})
+    async loginCliente(req, res) {
+
+        let ok = true;
+        let msg = "";
+
+        try {
+            let email = (req.body.email || "").trim();
+            let senha = req.body.senha || "";
+
+            if (email == "" || senha == "") {
+                ok = false;
+                msg = "Informe e-mail e senha.";
+            }
+            else {
+                let pessoa = new PessoaFisicaModel();
+                let cliente = await pessoa.autenticarCliente(
+                    email, senha
+                );
+
+                if (cliente == null) {
+                    ok = false;
+                    msg = "E-mail ou senha incorretos.";
+                }
+                else {
+                    // sessão própria do cliente (não libera a Gestão)
+                    req.session.cliente = cliente.paraSessao();
+                }
+            }
+        } catch (erro) {
+            console.log(erro);
+            ok = false;
+            msg = "Erro ao entrar. Tente novamente.";
+        }
+
+        res.send({ ok: ok, msg: msg });
+    }
+
+    // GET /cliente/logout
+    logoutCliente(req, res) {
+        // só tira o cliente; não derruba a sessão do funcionário
+        delete req.session.cliente;
+        res.redirect("/");
     }
 }
 
