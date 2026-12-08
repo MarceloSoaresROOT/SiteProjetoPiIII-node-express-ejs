@@ -15,7 +15,6 @@ router.get('/gestao-produtos', autenticar,
     controller.rotagestao_produtos);
 
 router.post('/cadastrar', pessoa.cadastrar)
-
 router.post('/cliente/login', login.loginCliente)
 
 
