@@ -11,15 +11,17 @@ class PedidoController
         let ok = true;
         let msg = "";
         let p = new Pedido();
+        
         if (req.body.length > 0)
         {
             let prod = new ProdutoModel();
             let lote = new loteModel();
             let promoItens = new itens_promocao();
-            p.data_pedido = new Date();
 
+            p.data_pedido = new Date();
+            p.id_pessoa = req.session.cliente.id_pessoa;
             // ---------- validação ----------
-            for (let i = 0; i < req.body.length; i++)
+            for (let i = 0; i< req.body.length; i++)
             {
                 let produto_id = req.body[i].id;
                 let quantidade = Number(req.body[i].quantidade);
@@ -83,7 +85,7 @@ class PedidoController
                             await item.gravar();
 
                             // abate do lote e da quantidade promocional
-                            await lote.atualizarLote(promoProd.id_lote, quantidade);
+                            await lote.atualizarLote(promoProd.id_lote, quantidade); 
                             await promoItens.baixarItensPromo(promoProd.id_promocao, produto_id, quantidade);
                         }
                         else
