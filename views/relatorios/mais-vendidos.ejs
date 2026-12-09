@@ -8,12 +8,26 @@
     return Number(v).toLocaleString('pt-BR',
       { style: 'currency', currency: 'BRL' });
   }
-  // padrao = texto quando nada foi escolhido
-  function nomeDe(lista, id, padrao) {
-    for (let i = 0; i < lista.length; i++) {
-      if (lista[i].id == id) { return lista[i].nome; }
+  // nome do que foi escolhido em cada filtro
+  // (aparece no texto "Filtros:" e na impressão)
+  let nomeCategoria = "Todas";
+  for (let i = 0; i < listaCategorias.length; i++) {
+    if (listaCategorias[i].id_categoria == filtros.id_categoria) {
+      nomeCategoria = listaCategorias[i].nome;
     }
-    return padrao;
+  }
+  let nomeMarca = "Todas";
+  for (let i = 0; i < listaMarcas.length; i++) {
+    if (listaMarcas[i].id_marca == filtros.id_marca) {
+      nomeMarca = listaMarcas[i].nome;
+    }
+  }
+  let nomeFornecedor = "Todos";
+  for (let i = 0; i < listaFornecedores.length; i++) {
+    if (listaFornecedores[i].id_pessoa == filtros.id_fornecedor) {
+      nomeFornecedor = listaFornecedores[i].nome_fantasia ||
+                       listaFornecedores[i].razao_social;
+    }
   }
 %>
 
@@ -39,12 +53,12 @@
         <label for="categoria" class="form-label">Categoria</label>
         <select class="form-select" id="categoria" name="categoria">
           <option value="0">Todas</option>
-          <% categorias.forEach(function (c) { %>
-            <option value="<%= c.id %>"
-              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
-              <%= c.nome %>
+          <% for (let i = 0; i < listaCategorias.length; i++) { %>
+            <option value="<%= listaCategorias[i].id_categoria %>"
+              <%= listaCategorias[i].id_categoria == filtros.id_categoria ? "selected" : "" %>>
+              <%= listaCategorias[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -52,12 +66,12 @@
         <label for="marca" class="form-label">Marca</label>
         <select class="form-select" id="marca" name="marca">
           <option value="0">Todas</option>
-          <% marcas.forEach(function (m) { %>
-            <option value="<%= m.id %>"
-              <%= m.id == filtros.id_marca ? "selected" : "" %>>
-              <%= m.nome %>
+          <% for (let i = 0; i < listaMarcas.length; i++) { %>
+            <option value="<%= listaMarcas[i].id_marca %>"
+              <%= listaMarcas[i].id_marca == filtros.id_marca ? "selected" : "" %>>
+              <%= listaMarcas[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -65,12 +79,12 @@
         <label for="fornecedor" class="form-label">Fornecedor</label>
         <select class="form-select" id="fornecedor" name="fornecedor">
           <option value="0">Todos</option>
-          <% fornecedores.forEach(function (fo) { %>
-            <option value="<%= fo.id %>"
-              <%= fo.id == filtros.id_fornecedor ? "selected" : "" %>>
-              <%= fo.nome %>
+          <% for (let i = 0; i < listaFornecedores.length; i++) { %>
+            <option value="<%= listaFornecedores[i].id_pessoa %>"
+              <%= listaFornecedores[i].id_pessoa == filtros.id_fornecedor ? "selected" : "" %>>
+              <%= listaFornecedores[i].nome_fantasia || listaFornecedores[i].razao_social %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -101,9 +115,9 @@
 <!-- filtros aplicados (aparece também na impressão) -->
 <p class="small text-muted">
   <strong>Filtros:</strong> período <%= periodoBR %>;
-  categoria <%= nomeDe(categorias, filtros.id_categoria, "Todas") %>;
-  marca <%= nomeDe(marcas, filtros.id_marca, "Todas") %>;
-  fornecedor <%= nomeDe(fornecedores, filtros.id_fornecedor, "Todos") %>;
+  categoria <%= nomeCategoria %>;
+  marca <%= nomeMarca %>;
+  fornecedor <%= nomeFornecedor %>;
   <%= filtros.limite == 0 ? "todos" : "top " + filtros.limite %>.
 </p>
 
@@ -125,29 +139,29 @@
           </tr>
         </thead>
         <tbody>
-          <% if (linhas.length == 0) { %>
+          <% if (lista.length == 0) { %>
             <tr>
               <td colspan="8" class="text-center text-muted py-4">
                 Nenhuma venda encontrada com esses filtros.
               </td>
             </tr>
           <% } %>
-          <% linhas.forEach(function (l, i) { %>
+          <% for (let i = 0; i < lista.length; i++) { %>
             <tr>
               <td><%= i + 1 %>º</td>
-              <td class="fw-semibold"><%= l.nome %></td>
-              <td><%= l.categoria %></td>
-              <td><%= l.marca %></td>
-              <td class="<%= l.fornecedor == 'Sem fornecedor' ? 'text-muted' : '' %>">
-                <%= l.fornecedor %>
+              <td class="fw-semibold"><%= lista[i].produto %></td>
+              <td><%= lista[i].categoria %></td>
+              <td><%= lista[i].marca %></td>
+              <td class="<%= lista[i].fornecedor == 'Sem fornecedor' ? 'text-muted' : '' %>">
+                <%= lista[i].fornecedor %>
               </td>
-              <td class="text-center"><%= l.pedidos %></td>
-              <td class="text-end"><%= l.quantidade %></td>
-              <td class="text-end"><%= moeda(l.valor) %></td>
+              <td class="text-center"><%= lista[i].pedidos %></td>
+              <td class="text-end"><%= lista[i].quantidade %></td>
+              <td class="text-end"><%= moeda(lista[i].valor) %></td>
             </tr>
-          <% }) %>
+          <% } %>
         </tbody>
-        <% if (linhas.length > 0) { %>
+        <% if (lista.length > 0) { %>
           <tfoot>
             <tr>
               <td colspan="6">Total</td>

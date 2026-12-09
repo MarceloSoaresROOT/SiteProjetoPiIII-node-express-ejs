@@ -8,11 +8,13 @@
     return Number(v).toLocaleString('pt-BR',
       { style: 'currency', currency: 'BRL' });
   }
-  function nomeDe(lista, id) {
-    for (let i = 0; i < lista.length; i++) {
-      if (lista[i].id == id) { return lista[i].nome; }
+  // nome do que foi escolhido em cada filtro
+  // (aparece no texto "Filtros:" e na impressão)
+  let nomeCategoria = "Todas";
+  for (let i = 0; i < listaCategorias.length; i++) {
+    if (listaCategorias[i].id_categoria == filtros.id_categoria) {
+      nomeCategoria = listaCategorias[i].nome;
     }
-    return "Todas";
   }
 %>
 
@@ -38,12 +40,12 @@
         <label for="categoria" class="form-label">Categoria</label>
         <select class="form-select" id="categoria" name="categoria">
           <option value="0">Todas</option>
-          <% categorias.forEach(function (c) { %>
-            <option value="<%= c.id %>"
-              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
-              <%= c.nome %>
+          <% for (let i = 0; i < listaCategorias.length; i++) { %>
+            <option value="<%= listaCategorias[i].id_categoria %>"
+              <%= listaCategorias[i].id_categoria == filtros.id_categoria ? "selected" : "" %>>
+              <%= listaCategorias[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -64,7 +66,7 @@
 
 <p class="small text-muted">
   <strong>Filtros:</strong> período <%= periodoBR %>;
-  categoria <%= nomeDe(categorias, filtros.id_categoria) %>.
+  categoria <%= nomeCategoria %>.
   Conta toda promoção cujo período encosta no período escolhido.
 </p>
 
@@ -87,30 +89,30 @@
           </tr>
         </thead>
         <tbody>
-          <% if (linhas.length == 0) { %>
+          <% if (lista.length == 0) { %>
             <tr>
               <td colspan="9" class="text-center text-muted py-4">
                 Nenhuma promoção encontrada com esses filtros.
               </td>
             </tr>
           <% } %>
-          <% linhas.forEach(function (l, i) { %>
+          <% for (let i = 0; i < lista.length; i++) { %>
             <tr>
               <td><%= i + 1 %>º</td>
-              <td class="fw-semibold"><%= l.nome %></td>
-              <td><%= l.categoria %></td>
+              <td class="fw-semibold"><%= lista[i].produto %></td>
+              <td><%= lista[i].categoria %></td>
               <td class="text-center">
-                <span class="badge text-bg-success"><%= l.promocoes %></span>
+                <span class="badge text-bg-success"><%= lista[i].promocoes %></span>
               </td>
-              <td class="text-center"><%= l.lotes %></td>
-              <td class="text-end"><%= l.unidades %></td>
+              <td class="text-center"><%= lista[i].lotes %></td>
+              <td class="text-end"><%= lista[i].unidades %></td>
               <td class="text-end">
-                <%= l.maior_desconto.toLocaleString('pt-BR') %>%
+                <%= lista[i].maiorDesconto.toLocaleString('pt-BR') %>%
               </td>
-              <td class="text-end"><%= moeda(l.preco) %></td>
-              <td class="text-end"><%= moeda(l.menor_preco) %></td>
+              <td class="text-end"><%= moeda(lista[i].preco) %></td>
+              <td class="text-end"><%= moeda(lista[i].menorPreco) %></td>
             </tr>
-          <% }) %>
+          <% } %>
         </tbody>
       </table>
     </div>

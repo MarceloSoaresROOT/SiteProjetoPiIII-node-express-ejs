@@ -4,11 +4,13 @@
     }) %>
 
 <%
-  function nomeDe(lista, id, padrao) {
-    for (let i = 0; i < lista.length; i++) {
-      if (lista[i].id == id) { return lista[i].nome; }
+  // nome do que foi escolhido em cada filtro
+  // (aparece no texto "Filtros:" e na impressão)
+  let nomeCategoria = "Todas";
+  for (let i = 0; i < listaCategorias.length; i++) {
+    if (listaCategorias[i].id_categoria == filtros.id_categoria) {
+      nomeCategoria = listaCategorias[i].nome;
     }
-    return padrao;
   }
   let textoSituacao = { S: "só ativos", N: "só inativos", T: "todos" };
 %>
@@ -23,12 +25,12 @@
         <label for="categoria" class="form-label">Categoria fornecida</label>
         <select class="form-select" id="categoria" name="categoria">
           <option value="0">Todas</option>
-          <% categorias.forEach(function (c) { %>
-            <option value="<%= c.id %>"
-              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
-              <%= c.nome %>
+          <% for (let i = 0; i < listaCategorias.length; i++) { %>
+            <option value="<%= listaCategorias[i].id_categoria %>"
+              <%= listaCategorias[i].id_categoria == filtros.id_categoria ? "selected" : "" %>>
+              <%= listaCategorias[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -54,9 +56,9 @@
 
 <p class="small text-muted">
   <strong>Filtros:</strong>
-  categoria <%= nomeDe(categorias, filtros.id_categoria, "Todas") %>;
+  categoria <%= nomeCategoria %>;
   <%= textoSituacao[filtros.situacao] %>.
-  Total: <%= linhas.length %> fornecedor(es).
+  Total: <%= lista.length %> fornecedor(es).
 </p>
 
 <!-- ===================== RESULTADO ===================== -->
@@ -77,29 +79,29 @@
           </tr>
         </thead>
         <tbody>
-          <% if (linhas.length == 0) { %>
+          <% if (lista.length == 0) { %>
             <tr>
               <td colspan="8" class="text-center text-muted py-4">
                 Nenhum fornecedor encontrado com esses filtros.
               </td>
             </tr>
           <% } %>
-          <% linhas.forEach(function (l) { %>
+          <% for (let i = 0; i < lista.length; i++) { %>
             <tr>
-              <td class="fw-semibold"><%= l.nome_fantasia %></td>
-              <td><%= l.razao_social %></td>
-              <td class="text-nowrap"><%= l.cnpj %></td>
-              <td class="text-nowrap"><%= l.telefone %></td>
-              <td><%= l.email %></td>
-              <td><%= l.categorias %></td>
-              <td class="text-center"><%= l.compras %></td>
+              <td class="fw-semibold"><%= lista[i].nomeFantasia %></td>
+              <td><%= lista[i].razaoSocial %></td>
+              <td class="text-nowrap"><%= lista[i].cnpj %></td>
+              <td class="text-nowrap"><%= lista[i].telefone %></td>
+              <td><%= lista[i].email %></td>
+              <td><%= lista[i].categorias %></td>
+              <td class="text-center"><%= lista[i].compras %></td>
               <td class="text-center">
-                <span class="badge <%= l.ativo ? 'text-bg-success' : 'text-bg-secondary' %>">
-                  <%= l.ativo ? "Ativo" : "Inativo" %>
+                <span class="badge <%= lista[i].ativo ? 'text-bg-success' : 'text-bg-secondary' %>">
+                  <%= lista[i].ativo ? "Ativo" : "Inativo" %>
                 </span>
               </td>
             </tr>
-          <% }) %>
+          <% } %>
         </tbody>
       </table>
     </div>

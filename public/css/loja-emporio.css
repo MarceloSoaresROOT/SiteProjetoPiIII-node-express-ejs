@@ -1,0 +1,866 @@
+/* =====================================================
+   LOJA GREENGO - estilo "Empório"
+   Usado só na home (views/home/index.ejs).
+   As telas de gestão continuam com style.css.
+
+   Paleta (contraste medido sobre o fundo #fbfaf7):
+     --texto     #141714  .... 17,9:1
+     --apoio     #5f645f  ....  5,9:1
+     --esmeralda #0e3b2e  .... 12,0:1
+     --bronze    #7a5c32  ....  6,0:1
+   Fontes: DM Serif Display (títulos) e Manrope (texto).
+   ===================================================== */
+
+:root {
+    --fundo: #fbfaf7;
+    --pedra: #efede7;
+    --texto: #141714;
+    --apoio: #5f645f;
+    --esmeralda: #0e3b2e;
+    --esmeralda-escuro: #0a2c22;
+    --bronze: #7a5c32;
+    --linha: #e7e3da;
+    --champanhe: #e9dcc4;
+    --champanhe-claro: #f5efe4;
+    --fonte-titulo: "DM Serif Display", Georgia, "Times New Roman", serif;
+    --fonte-texto: "Manrope", system-ui, -apple-system, "Segoe UI",
+                   Roboto, Arial, sans-serif;
+    --largura: 1240px;
+    /* margem lateral que alinha cabeçalho e banner com as seções */
+    --margem: max(48px, calc((100% - var(--largura)) / 2 + 48px));
+}
+
+/* ---------- Base ---------- */
+body.pagina-loja {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: var(--fonte-texto);
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.pagina-loja h1,
+.pagina-loja h2 {
+    font-family: var(--fonte-titulo);
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.pagina-loja a {
+    color: var(--esmeralda);
+}
+
+/* rótulo pequeno em caixa alta acima dos títulos */
+.rotulo {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--bronze);
+}
+
+.secao {
+    max-width: var(--largura);
+    margin: 0 auto;
+    padding: 72px 48px;
+}
+
+.topo-secao {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    margin-bottom: 32px;
+}
+
+.topo-secao h2 {
+    font-size: 38px;
+    line-height: 1.1;
+    margin: 0;
+}
+
+/* ---------- Cabeçalho ---------- */
+.topo {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    padding: 14px var(--margem);
+    background: #ffffff;
+    border-bottom: 1px solid var(--linha);
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+}
+
+.marca img {
+    /* só o símbolo do logo (carrinho + folha), sem a margem branca */
+    height: 58px;
+    width: auto;
+}
+
+.marca span {
+    font-family: var(--fonte-titulo);
+    font-size: 34px;
+    line-height: 1;
+    color: var(--esmeralda);
+}
+
+.menu-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin-right: auto;
+}
+
+.menu-links a {
+    white-space: nowrap;
+    color: var(--texto);
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 6px 0;
+    border-bottom: 2px solid transparent;
+}
+
+.menu-links a:hover {
+    border-bottom-color: var(--esmeralda);
+}
+
+.menu-links .link-ofertas {
+    color: var(--bronze);
+    font-weight: 600;
+}
+
+.menu-links .dropdown-toggle {
+    color: var(--esmeralda);
+    font-weight: 600;
+}
+
+.icons {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.search-container {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    background: var(--fundo);
+    padding: 2px 4px 2px 16px;
+}
+
+.search-container input {
+    border: 0;
+    background: transparent;
+    width: 190px;
+    font: 16px var(--fonte-texto);
+    color: var(--texto);
+    padding: 8px 0;
+}
+
+.search-container input::placeholder {
+    color: var(--apoio);
+}
+
+.search-container input:focus {
+    outline: none;
+}
+
+.search-container:focus-within {
+    border-color: var(--esmeralda);
+}
+
+#search-btn {
+    border: 0;
+    background: transparent;
+    color: var(--texto);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+}
+
+.cart-icon {
+    position: relative;
+    border: 0;
+    background: transparent;
+    color: var(--texto);
+    font-size: 24px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+}
+
+.cart-icon:hover {
+    background: var(--pedra);
+}
+
+.cart-counter {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--esmeralda);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 20px;
+}
+
+/* ---------- Banner (mesma foto e altura de antes) ---------- */
+.banner {
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    padding: 0 var(--margem);
+    background: #0e441c
+        url("/imagens-produtos/imagens/img-site/fundo-frutas-verduras.png")
+        center right / cover no-repeat;
+}
+
+.banner-texto {
+    max-width: 540px;
+    color: #ffffff;
+}
+
+.banner .rotulo {
+    color: var(--champanhe);
+}
+
+.banner h1 {
+    font-size: 58px;
+    line-height: 1.04;
+    margin: 12px 0 18px;
+    color: #ffffff;
+}
+
+.banner p {
+    font-size: 17px;
+    color: #e7efe9;
+    margin: 0 0 30px;
+    max-width: 430px;
+}
+
+.banner-acoes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 22px;
+}
+
+.btn-banner {
+    display: inline-block;
+    padding: 14px 30px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--esmeralda) !important;
+    font-weight: 700;
+    font-size: 17px;
+    text-decoration: none;
+}
+
+.btn-banner:hover {
+    background: var(--champanhe);
+}
+
+.link-banner {
+    color: #ffffff !important;
+    font-weight: 600;
+    font-size: 17px;
+    text-decoration: none;
+    border-bottom: 1px solid #ffffff;
+    padding-bottom: 2px;
+}
+
+/* ---------- Faixa de ofertas (vem do banco) ---------- */
+.ofertas {
+    /* fundo claro: o verde fica só no banner e no rodapé */
+    background: var(--champanhe-claro);
+    color: var(--texto);
+    border-bottom: 1px solid var(--linha);
+}
+
+.ofertas .secao {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 48px;
+    align-items: center;
+}
+
+.ofertas .rotulo {
+    color: var(--bronze);
+}
+
+.ofertas h2 {
+    font-size: 38px;
+    line-height: 1.1;
+    margin: 0 0 14px;
+    color: var(--texto);
+}
+
+.ofertas-subtitulo {
+    color: #4a4f4a;
+    margin: 0 0 18px;
+}
+
+.ofertas-total {
+    display: inline-block;
+    border: 1px solid var(--bronze);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 15px;
+    color: var(--bronze);
+    font-weight: 600;
+}
+
+.faixa-ofertas {
+    list-style: none;
+    margin: 0;
+    padding: 8px 8px 16px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 230px;
+    gap: 20px;
+    overflow-x: auto;
+    /* deixa a faixa rolar sem alargar a página no celular */
+    min-width: 0;
+    contain: paint;
+    scroll-snap-type: x mandatory;
+    scrollbar-color: var(--bronze) transparent;
+}
+
+.oferta-card {
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    color: var(--texto);
+    border: 1px solid var(--linha);
+    border-radius: 8px;
+    padding: 12px 12px 16px;
+    box-shadow: 0 6px 20px rgba(122, 92, 50, .08);
+}
+
+.sem-ofertas {
+    color: #4a4f4a;
+    margin: 0;
+}
+
+/* ---------- Abas de categoria ---------- */
+.filtros-categoria {
+    display: flex;
+    gap: 28px;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.filtro-btn {
+    border: 0;
+    background: transparent;
+    padding: 6px 0 8px;
+    font: 600 17px var(--fonte-texto);
+    color: var(--apoio);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+}
+
+.filtro-btn:hover {
+    color: var(--texto);
+}
+
+.filtro-btn.active {
+    color: var(--texto);
+    font-weight: 700;
+    border-bottom-color: var(--esmeralda);
+}
+
+/* ---------- Cards de produto ---------- */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 40px 24px;
+}
+
+.produto {
+    display: flex;
+    flex-direction: column;
+}
+
+.produto-foto {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background: var(--pedra);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.produto-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .4s ease;
+}
+
+.produto:hover .produto-foto img,
+.oferta-card:hover .produto-foto img {
+    transform: scale(1.04);
+}
+
+.selo-desconto {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: var(--texto);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+}
+
+.produto-marca {
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: var(--apoio);
+}
+
+.produto h3,
+.oferta-card h3 {
+    margin: 2px 0 0;
+    font-family: var(--fonte-texto);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--texto);
+}
+
+.preco {
+    /* preço em destaque: grande e escuro, fácil de ler */
+    margin: 8px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--esmeralda);
+}
+
+.preco-antigo {
+    margin-left: 8px;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--apoio);
+}
+
+.produto .preco,
+.oferta-card .preco {
+    margin-bottom: 14px;
+}
+
+/* empurra o botão para o pé do card: todos ficam alinhados */
+.btn-adicionar,
+.esgotado {
+    margin-top: auto;
+}
+
+.btn-adicionar {
+    /* todos os botões Adicionar preenchidos (como na promoção) */
+    width: 100%;
+    min-height: 48px;
+    border: 2px solid var(--esmeralda);
+    border-radius: 999px;
+    background: var(--esmeralda);
+    color: #ffffff;
+    font: 700 16px var(--fonte-texto);
+}
+
+.btn-adicionar:hover {
+    background: var(--esmeralda-escuro);
+    border-color: var(--esmeralda-escuro);
+}
+
+.esgotado {
+    display: block;
+    min-height: 48px;
+    line-height: 46px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    text-align: center;
+    font-size: 16px;
+    color: var(--apoio);
+}
+
+.no-results,
+.sem-produtos {
+    padding: 32px 0;
+    color: var(--apoio);
+}
+
+/* ---------- Sobre a GreenGo ---------- */
+.sobre {
+    background: var(--pedra);
+}
+
+.sobre-intro {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: center;
+    margin-bottom: 56px;
+}
+
+.sobre-intro h2 {
+    font-size: 44px;
+    line-height: 1.08;
+    margin: 0 0 20px;
+}
+
+.sobre-intro p {
+    font-size: 17px;
+    color: #3d413d;
+    margin: 0 0 12px;
+}
+
+.sobre-foto {
+    margin: 0;
+}
+
+.sobre-foto img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    border-radius: 8px;
+    /* moldura branca: destaca a foto sobre o fundo pedra */
+    border: 6px solid #ffffff;
+    box-shadow: 0 10px 30px rgba(20, 23, 20, .10);
+}
+
+.valores-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+.valor-card {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 30px 28px;
+    border-top: 3px solid var(--esmeralda);
+}
+
+.valor-card .numero {
+    font-family: var(--fonte-titulo);
+    font-size: 30px;
+    color: var(--bronze);
+    line-height: 1;
+}
+
+.valor-card h3 {
+    font-family: var(--fonte-titulo);
+    font-weight: 400;
+    font-size: 26px;
+    margin: 10px 0 12px;
+}
+
+.valor-card p,
+.valor-card li {
+    color: #3d413d;
+    font-size: 15px;
+}
+
+.valor-card ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.valor-card li + li {
+    margin-top: 6px;
+}
+
+.conceitos {
+    margin-top: 56px;
+    padding-top: 40px;
+    border-top: 1px solid #d9d5ca;
+}
+
+.conceitos h3 {
+    font-family: var(--fonte-titulo);
+    font-weight: 400;
+    font-size: 28px;
+    margin: 0 0 24px;
+}
+
+.lista-motivos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 20px;
+}
+
+.lista-motivos li {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.lista-motivos i {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--esmeralda);
+    color: var(--champanhe);
+    font-size: 18px;
+}
+
+/* ---------- Rodapé ---------- */
+.rodape {
+    background: var(--esmeralda-escuro);
+    color: #dfe8e3;
+}
+
+.rodape-grade {
+    max-width: var(--largura);
+    margin: 0 auto;
+    padding: 64px 48px 40px;
+    display: grid;
+    grid-template-columns: 1.3fr .8fr 1fr 1.4fr;
+    gap: 40px;
+}
+
+.rodape .rodape-marca {
+    font-family: var(--fonte-titulo);
+    font-size: 32px;
+    color: #ffffff;
+    margin: 0 0 12px;
+}
+
+.rodape h3 {
+    font-family: var(--fonte-texto);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--champanhe);
+    margin: 0 0 18px;
+}
+
+.rodape p,
+.rodape address,
+.rodape li {
+    font-size: 15px;
+    font-style: normal;
+    margin: 0 0 10px;
+}
+
+.rodape ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.rodape a {
+    color: #ffffff;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, .35);
+}
+
+.rodape a:hover {
+    border-bottom-color: #ffffff;
+}
+
+.rodape i {
+    width: 20px;
+    color: var(--champanhe);
+}
+
+.rodape iframe {
+    width: 100%;
+    height: 150px;
+    border: 0;
+    border-radius: 6px;
+    margin: 6px 0 12px;
+}
+
+.rodape-base {
+    max-width: var(--largura);
+    margin: 0 auto;
+    padding: 22px 48px;
+    border-top: 1px solid rgba(255, 255, 255, .18);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+}
+
+.rodape-base p {
+    margin: 0;
+}
+
+/* ---------- Modais e aviso do carrinho ---------- */
+.pagina-loja .modal-content {
+    border: 0;
+    border-radius: 10px;
+}
+
+.pagina-loja .modal-header.bg-success {
+    background: var(--esmeralda) !important;
+}
+
+.pagina-loja .modal-title {
+    font-family: var(--fonte-titulo);
+    font-weight: 400;
+    font-size: 24px;
+}
+
+.toast-carrinho {
+    background: var(--esmeralda);
+    color: #ffffff;
+}
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1100px) {
+    .topo {
+        flex-wrap: wrap;
+        gap: 12px 24px;
+    }
+
+    .menu-links {
+        order: 3;
+        width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        gap: 22px;
+    }
+
+    .icons {
+        margin-left: auto;
+    }
+
+    .rodape-grade {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .lista-motivos {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 700px) {
+    .topo {
+        position: static;
+        padding: 12px 20px;
+    }
+
+    .marca img {
+        height: 48px;
+    }
+
+    .marca span {
+        font-size: 28px;
+    }
+
+    .preco {
+        font-size: 21px;
+    }
+
+    .icons {
+        width: 100%;
+        order: 2;
+    }
+
+    .search-container {
+        flex: 1;
+    }
+
+    .search-container input {
+        width: 100%;
+    }
+
+    /* no celular a foto fica atrás de um véu escuro
+       para o texto continuar legível */
+    .banner {
+        padding: 48px 20px;
+        background-image:
+            linear-gradient(rgba(9, 42, 24, .82), rgba(9, 42, 24, .82)),
+            url("/imagens-produtos/imagens/img-site/fundo-frutas-verduras.png");
+    }
+
+    .banner h1 {
+        font-size: 40px;
+    }
+
+    .secao {
+        padding: 48px 20px;
+    }
+
+    .topo-secao {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .topo-secao h2,
+    .ofertas h2 {
+        font-size: 30px;
+    }
+
+    .ofertas .secao {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .faixa-ofertas {
+        grid-auto-columns: 200px;
+        gap: 14px;
+    }
+
+    .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 28px 14px;
+    }
+
+    .sobre-intro,
+    .valores-container {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .sobre-intro h2 {
+        font-size: 34px;
+    }
+
+    .lista-motivos {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .rodape-grade {
+        grid-template-columns: 1fr;
+        padding: 48px 20px 32px;
+    }
+
+    .rodape-base {
+        padding: 20px;
+    }
+}

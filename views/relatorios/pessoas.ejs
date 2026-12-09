@@ -45,7 +45,7 @@
 <p class="small text-muted">
   <strong>Filtros:</strong> <%= textoTipo[filtros.tipo] %><% if (filtros.nome) { %>;
   nome contendo "<%= filtros.nome %>"<% } %>.
-  Total: <%= linhas.length %> pessoa(s) -
+  Total: <%= lista.length %> pessoa(s) -
   <%= qtdClientes %> cliente(s) e <%= qtdFuncionarios %> funcionário(s).
 </p>
 
@@ -70,36 +70,36 @@
           </tr>
         </thead>
         <tbody>
-          <% if (linhas.length == 0) { %>
+          <% if (lista.length == 0) { %>
             <tr>
               <td colspan="9" class="text-center text-muted py-4">
                 Nenhuma pessoa encontrada com esses filtros.
               </td>
             </tr>
           <% } %>
-          <% linhas.forEach(function (l) { %>
+          <% for (let i = 0; i < lista.length; i++) { %>
             <tr>
-              <td class="fw-semibold"><%= l.nome %></td>
-              <td class="text-nowrap"><%= l.cpf %></td>
-              <td><%= l.email %></td>
-              <td class="text-nowrap"><%= l.telefone %></td>
+              <td class="fw-semibold"><%= lista[i].nome %></td>
+              <td class="text-nowrap"><%= lista[i].cpf %></td>
+              <td><%= lista[i].email %></td>
+              <td class="text-nowrap"><%= lista[i].telefone %></td>
               <td>
-                <span class="badge <%= l.tipo == 'Funcionário' ? 'text-bg-primary' : 'text-bg-light border' %>">
-                  <%= l.tipo %>
+                <span class="badge <%= lista[i].tipo == 'Funcionário' ? 'text-bg-primary' : 'text-bg-light border' %>">
+                  <%= lista[i].tipo %>
                 </span>
               </td>
               <% if (filtros.tipo != "clientes") { %>
-                <td><%= l.matricula %></td>
-                <td><%= l.cargo %></td>
-                <td><%= l.admissao %></td>
+                <td><%= lista[i].matricula %></td>
+                <td><%= lista[i].cargo %></td>
+                <td><%= lista[i].admissao %></td>
               <% } %>
               <td class="text-center">
-                <span class="badge <%= l.ativo ? 'text-bg-success' : 'text-bg-secondary' %>">
-                  <%= l.ativo ? "Ativo" : "Inativo" %>
+                <span class="badge <%= lista[i].ativo ? 'text-bg-success' : 'text-bg-secondary' %>">
+                  <%= lista[i].ativo ? "Ativo" : "Inativo" %>
                 </span>
               </td>
             </tr>
-          <% }) %>
+          <% } %>
         </tbody>
       </table>
     </div>

@@ -26,9 +26,14 @@ function filtrarPorCategoria(categoria) {
 
   for (var i = 0; i < botoes.length; i++) {
     botoes[i].classList.remove('active');
-    if (botoes[i].getAttribute('data-categoria') == categoria) botoes[i].classList.add('active');
+    botoes[i].setAttribute('aria-pressed', 'false');
+    if (botoes[i].getAttribute('data-categoria') == categoria) {
+      botoes[i].classList.add('active');
+      botoes[i].setAttribute('aria-pressed', 'true');
+    }
   }
 
+  var visiveis = 0;
   for (var j = 0; j < produtos.length; j++) {
     var catProduto = produtos[j].getAttribute('data-categoria');
     var ehPromo = produtos[j].classList.contains('produto-promo');
@@ -41,28 +46,49 @@ function filtrarPorCategoria(categoria) {
       mostrar = (catProduto == categoria);
     }
 
-    produtos[j].style.display = mostrar ? 'block' : 'none';
+    produtos[j].style.display = mostrar ? '' : 'none';
+    if (mostrar) visiveis++;
   }
 
+  // categoria sem produto: avisa na tela (e no leitor de tela)
+  avisarSemResultado(visiveis, 'Nenhum produto nesta categoria no momento.');
+
   scrollToProducts();
+}
+
+function avisarSemResultado(visiveis, texto) {
+  var aviso = document.getElementById('no-results');
+  if (aviso == null) return;
+  var paragrafo = document.getElementById('textoSemResultado');
+  if (paragrafo != null) paragrafo.textContent = texto;
+  aviso.style.display = visiveis == 0 ? 'block' : 'none';
 }
 
 function pesquisarProdutos() {
   var texto = document.getElementById('search-input').value.toLowerCase();
   var produtos = document.querySelectorAll('#produtos-grid .produto');
 
+  var visiveis = 0;
+
   for (var i = 0; i < produtos.length; i++) {
     var nome = produtos[i].getAttribute('data-name');
     if (nome == null) nome = produtos[i].querySelector('h3').innerHTML;
     var ehPromo = produtos[i].classList.contains('produto-promo');
+    var mostrar;
 
     // sem texto digitado: volta ao padrão (promoções escondidas)
     if (texto == '') {
-      produtos[i].style.display = ehPromo ? 'none' : 'block';
+      mostrar = !ehPromo;
     } else {
-      produtos[i].style.display = (nome.toLowerCase().indexOf(texto) >= 0) ? 'block' : 'none';
+      mostrar = nome.toLowerCase().indexOf(texto) >= 0;
     }
+
+    produtos[i].style.display = mostrar ? '' : 'none';
+    if (mostrar) visiveis++;
   }
+
+  // avisa (também para o leitor de tela) quando nada foi encontrado
+  avisarSemResultado(visiveis, 'Nenhum produto encontrado para sua busca.');
 }
 
 // ---------------- Máscaras ----------------
@@ -240,7 +266,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var catProduto = produtos[j].getAttribute('data-categoria');
       var ehPromo = produtos[j].classList.contains('produto-promo');
       var mostrar = (categoria == 'todos') ? !ehPromo : (catProduto == categoria);
-      produtos[j].style.display = mostrar ? 'block' : 'none';
+      produtos[j].style.display = mostrar ? '' : 'none';
     }
   }
 
@@ -305,6 +331,12 @@ document.addEventListener('DOMContentLoaded', function () {
   function atualizarContador() {
     let contador = document.querySelector('#contadorCarrinho');
     if (contador) contador.innerHTML = listaCarrinho.length;
+
+    let iconeCarrinho = document.querySelector('.cart-icon');
+    if (iconeCarrinho) {
+      iconeCarrinho.setAttribute('aria-label',
+        'Carrinho de compras, ' + listaCarrinho.length + ' item(ns)');
+    }
   }
 
   function abrirCarrinho() {
@@ -355,8 +387,6 @@ document.addEventListener('DOMContentLoaded', function () {
     let idPromo = this.dataset.promocao || null;
     let precoPromo = this.dataset.precoPromo || null; // vem de data-preco-promo
     let that = this;
-console.log('dataset:', this.dataset);
-console.log('precoPromo:', this.dataset.precoPromo);
     if (produtoId) {
       let achou = false;
       for (let i = 0; i < listaCarrinho.length; i++) {
@@ -388,16 +418,22 @@ console.log('precoPromo:', this.dataset.precoPromo);
           });
       }
 
+      // guarda o texto do botão para voltar a ele depois
+      if (!that.dataset.textoOriginal) {
+        that.dataset.textoOriginal = that.innerHTML;
+      }
+
       Promise.all([p])
         .then(function () {
           localStorage.setItem('carrinho', JSON.stringify(listaCarrinho));
-          that.innerHTML = "<i class='fas fa-check'></i> Adicionado!";
+          that.innerHTML = "<i class='fas fa-check' aria-hidden='true'></i> Adicionado!";
           setTimeout(function () {
-            that.innerHTML = "<i class='fa-solid fa-cart-plus me-1'></i> Adicionar ao carrinho";
+            that.innerHTML = that.dataset.textoOriginal;
           }, 3000);
 
           atualizarContador();
           calcularValorTotal();
+          mostrarAvisoCarrinho(that.dataset.nome);
         });
     } else {
       alert('ID do produto não encontrado!');
@@ -439,4 +475,21 @@ console.log('precoPromo:', this.dataset.precoPromo);
   if (document.getElementById('formCriarConta')) document.getElementById('formCriarConta').addEventListener('submit', validarCriarConta);
 
   atualizarBotaoConta();
+
+  // ---------------- Acessibilidade ----------------
+
+  // aviso rápido no canto da tela quando o produto entra no carrinho
+  function mostrarAvisoCarrinho(nomeProduto) {
+    let aviso = document.getElementById('toastCarrinho');
+    if (aviso == null) return;
+
+    let texto = 'Produto adicionado ao carrinho';
+    if (nomeProduto) texto = nomeProduto + ' adicionado ao carrinho';
+    document.getElementById('textoToastCarrinho').textContent = texto;
+
+    bootstrap.Toast.getOrCreateInstance(aviso, { delay: 3000 }).show();
+  }
+
+  // o carrinho agora é um <button>: Enter e Espaço já funcionam
+  // sem código extra (o próprio navegador cuida do teclado).
 });
