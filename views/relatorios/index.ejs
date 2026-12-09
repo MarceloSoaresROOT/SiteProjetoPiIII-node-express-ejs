@@ -44,13 +44,14 @@
   ];
 %>
 
-<% grupos.forEach(function (g, gi) { %>
-  <h2 class="h6 text-success fw-bold <%= gi > 0 ? 'mt-5' : '' %> mb-3">
-    <i class="bi <%= g.icone %> me-1"></i> <%= g.titulo %>
+<% for (let i = 0; i < grupos.length; i++) { %>
+  <h2 class="h6 text-success fw-bold <%= i > 0 ? 'mt-5' : '' %> mb-3">
+    <i class="bi <%= grupos[i].icone %> me-1"></i> <%= grupos[i].titulo %>
   </h2>
 
   <section class="row g-3">
-    <% g.relatorios.forEach(function (r) { %>
+    <% for (let j = 0; j < grupos[i].relatorios.length; j++) {
+         let r = grupos[i].relatorios[j]; %>
       <div class="col-md-6 col-xl-4">
         <a href="<%= r.url %>" class="text-decoration-none">
           <div class="card h-100 card-soft card-relatorio-link">
@@ -67,8 +68,8 @@
           </div>
         </a>
       </div>
-    <% }) %>
+    <% } %>
   </section>
-<% }) %>
+<% } %>
 
 <%- include('partials/rodape') %>

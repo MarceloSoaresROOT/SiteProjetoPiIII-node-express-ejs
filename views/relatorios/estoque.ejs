@@ -8,15 +8,20 @@
     return Number(v).toLocaleString('pt-BR',
       { style: 'currency', currency: 'BRL' });
   }
-  function nomeDe(lista, id, padrao) {
-    for (let i = 0; i < lista.length; i++) {
-      if (lista[i].id == id) { return lista[i].nome; }
+  // nome do que foi escolhido em cada filtro
+  // (aparece no texto "Filtros:" e na impressão)
+  let nomeCategoria = "Todas";
+  for (let i = 0; i < listaCategorias.length; i++) {
+    if (listaCategorias[i].id_categoria == filtros.id_categoria) {
+      nomeCategoria = listaCategorias[i].nome;
     }
-    return padrao;
   }
-  let divergentes = linhas.filter(function (l) {
-    return l.estoque != l.qnt_cadastro;
-  }).length;
+  let nomeMarca = "Todas";
+  for (let i = 0; i < listaMarcas.length; i++) {
+    if (listaMarcas[i].id_marca == filtros.id_marca) {
+      nomeMarca = listaMarcas[i].nome;
+    }
+  }
 %>
 
 <!-- ===================== FILTROS ===================== -->
@@ -29,12 +34,12 @@
         <label for="categoria" class="form-label">Categoria</label>
         <select class="form-select" id="categoria" name="categoria">
           <option value="0">Todas</option>
-          <% categorias.forEach(function (c) { %>
-            <option value="<%= c.id %>"
-              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
-              <%= c.nome %>
+          <% for (let i = 0; i < listaCategorias.length; i++) { %>
+            <option value="<%= listaCategorias[i].id_categoria %>"
+              <%= listaCategorias[i].id_categoria == filtros.id_categoria ? "selected" : "" %>>
+              <%= listaCategorias[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -42,12 +47,12 @@
         <label for="marca" class="form-label">Marca</label>
         <select class="form-select" id="marca" name="marca">
           <option value="0">Todas</option>
-          <% marcas.forEach(function (m) { %>
-            <option value="<%= m.id %>"
-              <%= m.id == filtros.id_marca ? "selected" : "" %>>
-              <%= m.nome %>
+          <% for (let i = 0; i < listaMarcas.length; i++) { %>
+            <option value="<%= listaMarcas[i].id_marca %>"
+              <%= listaMarcas[i].id_marca == filtros.id_marca ? "selected" : "" %>>
+              <%= listaMarcas[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -74,8 +79,8 @@
 
 <p class="small text-muted">
   <strong>Filtros:</strong>
-  categoria <%= nomeDe(categorias, filtros.id_categoria, "Todas") %>;
-  marca <%= nomeDe(marcas, filtros.id_marca, "Todas") %>;
+  categoria <%= nomeCategoria %>;
+  marca <%= nomeMarca %>;
   <%= filtros.zerados ? "com" : "sem" %> produtos zerados.
 </p>
 
@@ -134,45 +139,45 @@
           </tr>
         </thead>
         <tbody>
-          <% if (linhas.length == 0) { %>
+          <% if (lista.length == 0) { %>
             <tr>
               <td colspan="9" class="text-center text-muted py-4">
                 Nenhum produto encontrado com esses filtros.
               </td>
             </tr>
           <% } %>
-          <% linhas.forEach(function (l) { %>
-            <tr class="<%= l.estoque == 0 ? 'text-muted' : '' %>">
+          <% for (let i = 0; i < lista.length; i++) { %>
+            <tr class="<%= lista[i].estoque == 0 ? 'text-muted' : '' %>">
               <td>
-                <span class="fw-semibold"><%= l.nome %></span>
-                <div class="small text-muted"><%= l.categoria %></div>
+                <span class="fw-semibold"><%= lista[i].produto %></span>
+                <div class="small text-muted"><%= lista[i].categoria %></div>
               </td>
-              <td><%= l.marca %></td>
+              <td><%= lista[i].marca %></td>
               <td class="text-end">
-                <%= l.estoque %>
-                <% if (l.estoque != l.qnt_cadastro) { %>
+                <%= lista[i].estoque %>
+                <% if (lista[i].estoque != lista[i].qntCadastro) { %>
                   <div class="small text-warning-emphasis"
                        title="O estoque do cadastro do produto é diferente da soma dos lotes">
                     <i class="bi bi-exclamation-triangle"></i>
-                    cadastro: <%= l.qnt_cadastro %>
+                    cadastro: <%= lista[i].qntCadastro %>
                   </div>
                 <% } %>
               </td>
-              <td class="text-center"><%= l.lotes %></td>
-              <td><%= l.validade_proxima %></td>
-              <td class="text-end"><%= moeda(l.preco) %></td>
+              <td class="text-center"><%= lista[i].lotes %></td>
+              <td><%= lista[i].validadeProxima %></td>
+              <td class="text-end"><%= moeda(lista[i].preco) %></td>
               <td class="text-end">
-                <%= moeda(l.valor_custo) %>
-                <% if (l.qtd_sem_custo > 0) { %>
-                  <div class="small text-muted"><%= l.qtd_sem_custo %> un. sem custo</div>
+                <%= moeda(lista[i].valorCusto) %>
+                <% if (lista[i].qtdSemCusto > 0) { %>
+                  <div class="small text-muted"><%= lista[i].qtdSemCusto %> un. sem custo</div>
                 <% } %>
               </td>
-              <td class="text-end"><%= moeda(l.valor_venda) %></td>
-              <td class="text-end"><%= moeda(l.diferenca) %></td>
+              <td class="text-end"><%= moeda(lista[i].valorVenda) %></td>
+              <td class="text-end"><%= moeda(lista[i].diferenca) %></td>
             </tr>
-          <% }) %>
+          <% } %>
         </tbody>
-        <% if (linhas.length > 0) { %>
+        <% if (lista.length > 0) { %>
           <tfoot>
             <tr>
               <td colspan="2">Total</td>

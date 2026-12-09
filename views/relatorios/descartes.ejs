@@ -8,11 +8,20 @@
     return Number(v).toLocaleString('pt-BR',
       { style: 'currency', currency: 'BRL' });
   }
-  function nomeDe(lista, id) {
-    for (let i = 0; i < lista.length; i++) {
-      if (lista[i].id == id) { return lista[i].nome; }
+  // nome do que foi escolhido em cada filtro
+  // (aparece no texto "Filtros:" e na impressão)
+  let nomeFornecedor = "Todos";
+  for (let i = 0; i < listaFornecedores.length; i++) {
+    if (listaFornecedores[i].id_pessoa == filtros.id_fornecedor) {
+      nomeFornecedor = listaFornecedores[i].nome_fantasia ||
+                       listaFornecedores[i].razao_social;
     }
-    return "Todos";
+  }
+  let nomeFuncionario = "Todos";
+  for (let i = 0; i < listaFuncionarios.length; i++) {
+    if (listaFuncionarios[i].id_pessoa == filtros.id_funcionario) {
+      nomeFuncionario = listaFuncionarios[i].nome;
+    }
   }
 %>
 
@@ -38,12 +47,12 @@
         <label for="fornecedor" class="form-label">Fornecedor</label>
         <select class="form-select" id="fornecedor" name="fornecedor">
           <option value="0">Todos</option>
-          <% fornecedores.forEach(function (fo) { %>
-            <option value="<%= fo.id %>"
-              <%= fo.id == filtros.id_fornecedor ? "selected" : "" %>>
-              <%= fo.nome %>
+          <% for (let i = 0; i < listaFornecedores.length; i++) { %>
+            <option value="<%= listaFornecedores[i].id_pessoa %>"
+              <%= listaFornecedores[i].id_pessoa == filtros.id_fornecedor ? "selected" : "" %>>
+              <%= listaFornecedores[i].nome_fantasia || listaFornecedores[i].razao_social %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -51,12 +60,12 @@
         <label for="funcionario" class="form-label">Funcionário</label>
         <select class="form-select" id="funcionario" name="funcionario">
           <option value="0">Todos</option>
-          <% funcionarios.forEach(function (fu) { %>
-            <option value="<%= fu.id %>"
-              <%= fu.id == filtros.id_funcionario ? "selected" : "" %>>
-              <%= fu.nome %>
+          <% for (let i = 0; i < listaFuncionarios.length; i++) { %>
+            <option value="<%= listaFuncionarios[i].id_pessoa %>"
+              <%= listaFuncionarios[i].id_pessoa == filtros.id_funcionario ? "selected" : "" %>>
+              <%= listaFuncionarios[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -64,12 +73,12 @@
         <label for="motivo" class="form-label">Motivo</label>
         <select class="form-select" id="motivo" name="motivo">
           <option value="">Todos</option>
-          <% motivos.forEach(function (m) { %>
-            <option value="<%= m %>"
-              <%= m == filtros.motivo ? "selected" : "" %>>
-              <%= m %>
+          <% for (let i = 0; i < listaMotivos.length; i++) { %>
+            <option value="<%= listaMotivos[i] %>"
+              <%= listaMotivos[i] == filtros.motivo ? "selected" : "" %>>
+              <%= listaMotivos[i] %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -105,8 +114,8 @@
 <%
   // texto dos filtros aplicados (aparece na impressão)
   let textoFiltros = "período " + periodoBR +
-    "; fornecedor " + nomeDe(fornecedores, filtros.id_fornecedor) +
-    "; funcionário " + nomeDe(funcionarios, filtros.id_funcionario) +
+    "; fornecedor " + nomeFornecedor +
+    "; funcionário " + nomeFuncionario +
     "; motivo " + (filtros.motivo || "Todos");
   if (filtros.prejuizo_min != null) {
     textoFiltros += "; prejuízo a partir de " + moeda(filtros.prejuizo_min);
@@ -125,7 +134,7 @@
     <div class="card card-soft card-total h-100">
       <div class="card-body">
         <div class="text-muted small">Lotes descartados</div>
-        <div class="valor"><%= linhas.length %></div>
+        <div class="valor"><%= lista.length %></div>
       </div>
     </div>
   </div>
@@ -167,44 +176,44 @@
           </tr>
         </thead>
         <tbody>
-          <% if (linhas.length == 0) { %>
+          <% if (lista.length == 0) { %>
             <tr>
               <td colspan="10" class="text-center text-muted py-4">
                 Nenhum descarte encontrado com esses filtros.
               </td>
             </tr>
           <% } %>
-          <% linhas.forEach(function (l) { %>
+          <% for (let i = 0; i < lista.length; i++) { %>
             <tr>
-              <td><%= l.id_descarte %></td>
-              <td class="text-nowrap"><%= l.data %></td>
-              <td class="fw-semibold"><%= l.nome %></td>
-              <td><%= l.lote %></td>
-              <td class="<%= l.fornecedor == 'Sem fornecedor' ? 'text-muted' : '' %>">
-                <%= l.fornecedor %>
+              <td><%= lista[i].descarteId %></td>
+              <td class="text-nowrap"><%= lista[i].data %></td>
+              <td class="fw-semibold"><%= lista[i].produto %></td>
+              <td><%= lista[i].lote %></td>
+              <td class="<%= lista[i].fornecedor == 'Sem fornecedor' ? 'text-muted' : '' %>">
+                <%= lista[i].fornecedor %>
               </td>
-              <td><%= l.funcionario %></td>
+              <td><%= lista[i].funcionario %></td>
               <td>
-                <%= l.motivo %>
-                <% if (l.observacao) { %>
-                  <div class="small text-muted"><%= l.observacao %></div>
+                <%= lista[i].motivo %>
+                <% if (lista[i].observacao) { %>
+                  <div class="small text-muted"><%= lista[i].observacao %></div>
                 <% } %>
               </td>
-              <td class="text-end"><%= l.quantidade %></td>
+              <td class="text-end"><%= lista[i].quantidade %></td>
               <td class="text-end">
-                <%= l.custo == null ? "-" : moeda(l.custo) %>
+                <%= lista[i].custo == null ? "-" : moeda(lista[i].custo) %>
               </td>
               <td class="text-end text-nowrap">
-                <% if (l.prejuizo == null) { %>
+                <% if (lista[i].prejuizo == null) { %>
                   <span class="text-muted">sem custo</span>
                 <% } else { %>
-                  <%= moeda(l.prejuizo) %>
+                  <%= moeda(lista[i].prejuizo) %>
                 <% } %>
               </td>
             </tr>
-          <% }) %>
+          <% } %>
         </tbody>
-        <% if (linhas.length > 0) { %>
+        <% if (lista.length > 0) { %>
           <tfoot>
             <tr>
               <td colspan="7">Total</td>

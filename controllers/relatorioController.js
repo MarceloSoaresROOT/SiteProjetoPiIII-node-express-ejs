@@ -1,62 +1,115 @@
-const RelatorioModel = require("../models/relatorioModel");
+const RelatorioMaisVendidosModel = require("../models/relatorioMaisVendidosModel");
+const RelatorioDescartesModel = require("../models/relatorioDescartesModel");
+const RelatorioPromocoesModel = require("../models/relatorioPromocoesModel");
+const RelatorioLotesModel = require("../models/relatorioLotesModel");
+const RelatorioEstoqueModel = require("../models/relatorioEstoqueModel");
+const RelatorioFornecedoresModel = require("../models/relatorioFornecedoresModel");
+const RelatorioPessoasModel = require("../models/relatorioPessoasModel");
+const RelatorioFaturamentoModel = require("../models/relatorioFaturamentoModel");
+const RelatorioDesperdicioModel = require("../models/relatorioDesperdicioModel");
+
+// models usados para montar os <select> dos filtros
+const categoriaModel = require("../models/categoriaModel");
+const MarcaModel = require("../models/marcasModel");
+const PessoaJuridicaModel = require("../models/PessoaJuridicaModel");
+const funcionariosModel = require("../models/funcionariosModel");
+const ProdutoModel = require("../models/produtoModel");
 const ItemDescarteModel = require("../models/itemDescarteModel");
 
-// ---------- datas (fuso do servidor Node) ----------
-function dataISO(d) {
-    let ano = d.getFullYear();
-    let mes = String(d.getMonth() + 1).padStart(2, "0");
-    let dia = String(d.getDate()).padStart(2, "0");
-    return ano + "-" + mes + "-" + dia;
+// ---------- funções de apoio (datas e filtros) ----------
+
+// data no formato AAAA-MM-DD (o mesmo do input type="date")
+function formatarData(data) {
+    let mes = String(data.getMonth() + 1).padStart(2, "0");
+    let dia = String(data.getDate()).padStart(2, "0");
+    return data.getFullYear() + "-" + mes + "-" + dia;
 }
 
-function hojeISO() {
-    return dataISO(new Date());
+// hoje mais N dias (N negativo = dias atrás)
+function somarDias(dias) {
+    let data = new Date();
+    data.setDate(data.getDate() + dias);
+    return formatarData(data);
 }
 
-// hoje menos N dias
-function diasAtras(n) {
-    let d = new Date();
-    d.setDate(d.getDate() - n);
-    return dataISO(d);
-}
-
+// confere se o texto é uma data AAAA-MM-DD
 function dataValida(texto) {
     return /^\d{4}-\d{2}-\d{2}$/.test(String(texto || ""));
 }
 
 // "2026-12-05" -> "05/12/2026"
-function dataBR(iso) {
-    return iso.split("-").reverse().join("/");
+function dataBR(data) {
+    return data.split("-").reverse().join("/");
 }
 
-function numeroOuZero(v) {
-    let n = parseInt(v);
-    return n > 0 ? n : 0;
+// id escolhido no select (0 = "Todos")
+function numeroOuZero(valor) {
+    let numero = parseInt(valor);
+    if (numero > 0) {
+        return numero;
+    }
+    return 0;
 }
 
 // valor em reais opcional (vazio = null)
-function valorOuNulo(v) {
-    if (v == undefined || String(v).trim() == "") {
+function valorOuNulo(valor) {
+    if (valor == undefined || String(valor).trim() == "") {
         return null;
     }
-    let n = Number(String(v).replace(",", "."));
-    return isNaN(n) || n < 0 ? null : n;
+    let numero = Number(String(valor).replace(",", "."));
+    if (isNaN(numero) || numero < 0) {
+        return null;
+    }
+    return numero;
 }
 
-// Período padrão = últimos 30 dias (regra 2).
-// Devolve também a mensagem de erro, se houver.
+// Lê o período da URL. Padrão: últimos 30 dias.
 function lerPeriodo(query) {
-    let inicio = dataValida(query.inicio)
-        ? query.inicio : diasAtras(30);
-    let fim = dataValida(query.fim)
-        ? query.fim : hojeISO();
-    let erro = "";
+    let periodo = {
+        inicio: somarDias(-30),
+        fim: formatarData(new Date()),
+        erro: ""
+    };
 
-    if (fim < inicio) {
-        erro = "A data final é anterior à data inicial.";
+    if (dataValida(query.inicio)) {
+        periodo.inicio = query.inicio;
+    }
+    if (dataValida(query.fim)) {
+        periodo.fim = query.fim;
+    }
+    if (periodo.fim < periodo.inicio) {
+        periodo.erro = "A data final é anterior à data inicial.";
     }
 
-    return { inicio, fim, erro };
+    return periodo;
+}
+
+// ---------- listas dos <select> dos filtros ----------
+
+async function listarFornecedores() {
+    let fornecedor = new PessoaJuridicaModel();
+    let lista = await fornecedor.listar();
+
+    // em ordem do nome que aparece na tela
+    lista.sort(function (a, b) {
+        let nomeA = a.nome_fantasia || a.razao_social;
+        let nomeB = b.nome_fantasia || b.razao_social;
+        return nomeA.localeCompare(nomeB);
+    });
+
+    return lista;
+}
+
+async function listarProdutos() {
+    let produto = new ProdutoModel();
+    let lista = await produto.listar();
+
+    // em ordem alfabética
+    lista.sort(function (a, b) {
+        return a.nome.localeCompare(b.nome);
+    });
+
+    return lista;
 }
 
 class relatorioController {
@@ -69,13 +122,14 @@ class relatorioController {
     // GET /relatorios/mais-vendidos
     async maisVendidos(req, res) {
 
-        let rel = new RelatorioModel();
         let periodo = lerPeriodo(req.query);
 
-        // Top 10 é o padrão (regra 4); 0 = todos
-        let limite = req.query.limite == undefined
-            ? 10 : numeroOuZero(req.query.limite);
-        if (![0, 10, 20].includes(limite)) {
+        // Top 10 é o padrão; 0 = todos
+        let limite = 10;
+        if (req.query.limite != undefined) {
+            limite = numeroOuZero(req.query.limite);
+        }
+        if (limite != 0 && limite != 10 && limite != 20) {
             limite = 10;
         }
 
@@ -88,89 +142,103 @@ class relatorioController {
             limite: limite
         };
 
-        let linhas = periodo.erro == ""
-            ? await rel.maisVendidos(filtros) : [];
+        let lista = [];
+        if (periodo.erro == "") {
+            let relatorio = new RelatorioMaisVendidosModel();
+            lista = await relatorio.listar(filtros);
+        }
 
         let totalQtd = 0;
         let totalValor = 0;
-        linhas.forEach(function (l) {
-            totalQtd += l.quantidade;
-            totalValor += l.valor;
-        });
+        for (let i = 0; i < lista.length; i++) {
+            totalQtd += lista[i].quantidade;
+            totalValor += lista[i].valor;
+        }
+
+        let categoria = new categoriaModel();
+        let marca = new MarcaModel();
 
         res.render("relatorios/mais-vendidos", {
-            filtros,
+            lista: lista,
+            filtros: filtros,
             erro: periodo.erro,
-            linhas,
-            totalQtd,
-            totalValor,
+            totalQtd: totalQtd,
+            totalValor: totalValor,
             periodoBR: dataBR(filtros.inicio) + " a " +
                        dataBR(filtros.fim),
-            categorias: await rel.listarCategorias(),
-            marcas: await rel.listarMarcas(),
-            fornecedores: await rel.listarFornecedores()
+            listaCategorias: await categoria.listarCategorias(),
+            listaMarcas: await marca.listarMarcas(),
+            listaFornecedores: await listarFornecedores()
         });
     }
 
     // GET /relatorios/descartes
     async descartes(req, res) {
 
-        let rel = new RelatorioModel();
         let periodo = lerPeriodo(req.query);
         let erro = periodo.erro;
+
+        // só aceita um dos motivos cadastrados
+        let motivo = "";
+        if (ItemDescarteModel.MOTIVOS.indexOf(req.query.motivo) >= 0) {
+            motivo = req.query.motivo;
+        }
 
         let filtros = {
             inicio: periodo.inicio,
             fim: periodo.fim,
             id_fornecedor: numeroOuZero(req.query.fornecedor),
             id_funcionario: numeroOuZero(req.query.funcionario),
-            motivo: ItemDescarteModel.MOTIVOS
-                .includes(req.query.motivo)
-                ? req.query.motivo : "",
+            motivo: motivo,
             prejuizo_min: valorOuNulo(req.query.min),
             prejuizo_max: valorOuNulo(req.query.max)
         };
 
-        if (erro == "" && filtros.prejuizo_min != null
-            && filtros.prejuizo_max != null
-            && filtros.prejuizo_max < filtros.prejuizo_min) {
+        if (erro == "" && filtros.prejuizo_min != null &&
+            filtros.prejuizo_max != null &&
+            filtros.prejuizo_max < filtros.prejuizo_min) {
             erro = "O prejuízo máximo é menor que o mínimo.";
         }
 
-        let linhas = erro == ""
-            ? await rel.descartes(filtros) : [];
+        let lista = [];
+        if (erro == "") {
+            let relatorio = new RelatorioDescartesModel();
+            lista = await relatorio.listar(filtros);
+        }
 
         let totalQtd = 0;
         let totalPrejuizo = 0;
         let semCusto = 0;
-        linhas.forEach(function (l) {
-            totalQtd += l.quantidade;
-            if (l.prejuizo == null) {
+        for (let i = 0; i < lista.length; i++) {
+            totalQtd += lista[i].quantidade;
+            if (lista[i].prejuizo == null) {
                 semCusto++;
-            } else {
-                totalPrejuizo += l.prejuizo;
             }
-        });
+            else {
+                totalPrejuizo += lista[i].prejuizo;
+            }
+        }
+
+        let funcionario = new funcionariosModel();
 
         res.render("relatorios/descartes", {
-            filtros,
-            erro,
-            linhas,
-            totalQtd,
-            totalPrejuizo,
-            semCusto,
+            lista: lista,
+            filtros: filtros,
+            erro: erro,
+            totalQtd: totalQtd,
+            totalPrejuizo: totalPrejuizo,
+            semCusto: semCusto,
             periodoBR: dataBR(filtros.inicio) + " a " +
                        dataBR(filtros.fim),
-            fornecedores: await rel.listarFornecedores(),
-            funcionarios: await rel.listarFuncionarios(),
-            motivos: ItemDescarteModel.MOTIVOS
+            listaFornecedores: await listarFornecedores(),
+            listaFuncionarios: await funcionario.listar(),
+            listaMotivos: ItemDescarteModel.MOTIVOS
         });
     }
 
     // GET /relatorios/promocoes
     async maisPromocoes(req, res) {
 
-        let rel = new RelatorioModel();
         let periodo = lerPeriodo(req.query);
 
         let filtros = {
@@ -179,36 +247,48 @@ class relatorioController {
             id_categoria: numeroOuZero(req.query.categoria)
         };
 
-        let linhas = periodo.erro == ""
-            ? await rel.maisPromocoes(filtros) : [];
+        let lista = [];
+        if (periodo.erro == "") {
+            let relatorio = new RelatorioPromocoesModel();
+            lista = await relatorio.listar(filtros);
+        }
+
+        let categoria = new categoriaModel();
 
         res.render("relatorios/promocoes", {
-            filtros,
+            lista: lista,
+            filtros: filtros,
             erro: periodo.erro,
-            linhas,
             periodoBR: dataBR(filtros.inicio) + " a " +
                        dataBR(filtros.fim),
-            categorias: await rel.listarCategorias()
+            listaCategorias: await categoria.listarCategorias()
         });
     }
 
     // GET /relatorios/lotes  (Situação dos lotes)
     async situacaoLotes(req, res) {
 
-        let rel = new RelatorioModel();
-        let hoje = hojeISO();
+        let hoje = formatarData(new Date());
 
         // período de VALIDADE: padrão hoje até hoje + 7
-        let inicio = dataValida(req.query.inicio)
-            ? req.query.inicio : hoje;
-        let fim = dataValida(req.query.fim)
-            ? req.query.fim : diasAtras(-7);
-        let erro = fim < inicio
-            ? "A data final é anterior à data inicial." : "";
+        let inicio = hoje;
+        let fim = somarDias(7);
+        if (dataValida(req.query.inicio)) {
+            inicio = req.query.inicio;
+        }
+        if (dataValida(req.query.fim)) {
+            fim = req.query.fim;
+        }
 
-        let estoque = ["todos", "com", "zerados"]
-            .includes(req.query.estoque)
-            ? req.query.estoque : "todos";
+        let erro = "";
+        if (fim < inicio) {
+            erro = "A data final é anterior à data inicial.";
+        }
+
+        let estoque = "todos";
+        if (req.query.estoque == "com" || req.query.estoque == "zerados") {
+            estoque = req.query.estoque;
+        }
 
         let filtros = {
             hoje: hoje,
@@ -220,36 +300,40 @@ class relatorioController {
             id_produto: numeroOuZero(req.query.produto)
         };
 
-        let linhas = erro == ""
-            ? await rel.situacaoLotes(filtros) : [];
+        let lista = [];
+        if (erro == "") {
+            let relatorio = new RelatorioLotesModel();
+            lista = await relatorio.listar(filtros);
+        }
 
         let totalRisco = 0;
         let semCusto = 0;
-        linhas.forEach(function (l) {
-            if (l.em_risco != null) {
-                totalRisco += l.em_risco;
-            } else if (l.quantidade > 0) {
+        for (let i = 0; i < lista.length; i++) {
+            if (lista[i].emRisco != null) {
+                totalRisco += lista[i].emRisco;
+            }
+            else if (lista[i].quantidade > 0) {
                 semCusto++;
             }
-        });
+        }
+
+        let categoria = new categoriaModel();
 
         res.render("relatorios/lotes", {
-            filtros,
-            erro,
-            linhas,
-            totalRisco,
-            semCusto,
+            lista: lista,
+            filtros: filtros,
+            erro: erro,
+            totalRisco: totalRisco,
+            semCusto: semCusto,
             periodoBR: dataBR(inicio) + " a " + dataBR(fim),
-            categorias: await rel.listarCategorias(),
-            fornecedores: await rel.listarFornecedores(),
-            produtos: await rel.listarProdutos()
+            listaCategorias: await categoria.listarCategorias(),
+            listaFornecedores: await listarFornecedores(),
+            listaProdutos: await listarProdutos()
         });
     }
 
     // GET /relatorios/estoque  (Posição de estoque)
     async posicaoEstoque(req, res) {
-
-        let rel = new RelatorioModel();
 
         let filtros = {
             id_categoria: numeroOuZero(req.query.categoria),
@@ -257,81 +341,106 @@ class relatorioController {
             zerados: req.query.zerados == "S"
         };
 
-        let linhas = await rel.posicaoEstoque(filtros);
+        let relatorio = new RelatorioEstoqueModel();
+        let lista = await relatorio.listar(filtros);
 
-        let totais = { estoque: 0, custo: 0, venda: 0,
-                       diferenca: 0, semCusto: 0 };
-        linhas.forEach(function (l) {
-            totais.estoque += l.estoque;
-            totais.custo += l.valor_custo;
-            totais.venda += l.valor_venda;
-            totais.diferenca += l.diferenca;
-            if (l.qtd_sem_custo > 0) {
+        let totais = {
+            estoque: 0,
+            custo: 0,
+            venda: 0,
+            diferenca: 0,
+            semCusto: 0
+        };
+        // produtos com estoque do cadastro diferente dos lotes
+        let divergentes = 0;
+
+        for (let i = 0; i < lista.length; i++) {
+            totais.estoque += lista[i].estoque;
+            totais.custo += lista[i].valorCusto;
+            totais.venda += lista[i].valorVenda;
+            totais.diferenca += lista[i].diferenca;
+            if (lista[i].qtdSemCusto > 0) {
                 totais.semCusto++;
             }
-        });
+            if (lista[i].estoque != lista[i].qntCadastro) {
+                divergentes++;
+            }
+        }
+
+        let categoria = new categoriaModel();
+        let marca = new MarcaModel();
 
         res.render("relatorios/estoque", {
-            filtros,
-            linhas,
-            totais,
-            categorias: await rel.listarCategorias(),
-            marcas: await rel.listarMarcas()
+            lista: lista,
+            filtros: filtros,
+            totais: totais,
+            divergentes: divergentes,
+            listaCategorias: await categoria.listarCategorias(),
+            listaMarcas: await marca.listarMarcas()
         });
     }
 
     // GET /relatorios/fornecedores
     async fornecedores(req, res) {
 
-        let rel = new RelatorioModel();
+        // padrão: só ativos
+        let situacao = "S";
+        if (req.query.situacao == "N" || req.query.situacao == "T") {
+            situacao = req.query.situacao;
+        }
 
         let filtros = {
             id_categoria: numeroOuZero(req.query.categoria),
-            // padrão: só ativos
-            situacao: ["S", "N", "T"].includes(req.query.situacao)
-                ? req.query.situacao : "S"
+            situacao: situacao
         };
 
-        let linhas = await rel.listaFornecedores(filtros);
+        let relatorio = new RelatorioFornecedoresModel();
+        let lista = await relatorio.listar(filtros);
+
+        let categoria = new categoriaModel();
 
         res.render("relatorios/fornecedores", {
-            filtros,
-            linhas,
-            categorias: await rel.listarCategorias()
+            lista: lista,
+            filtros: filtros,
+            listaCategorias: await categoria.listarCategorias()
         });
     }
 
     // GET /relatorios/pessoas
     async pessoas(req, res) {
 
-        let rel = new RelatorioModel();
+        let tipo = "todos";
+        if (req.query.tipo == "clientes" ||
+            req.query.tipo == "funcionarios") {
+            tipo = req.query.tipo;
+        }
 
         let filtros = {
-            tipo: ["todos", "clientes", "funcionarios"]
-                .includes(req.query.tipo)
-                ? req.query.tipo : "todos",
-            nome: String(req.query.nome || "").trim()
-                .substring(0, 100)
+            tipo: tipo,
+            nome: String(req.query.nome || "").trim().substring(0, 100)
         };
 
-        let linhas = await rel.listaPessoas(filtros);
+        let relatorio = new RelatorioPessoasModel();
+        let lista = await relatorio.listar(filtros);
 
-        let qtdClientes = linhas.filter(function (l) {
-            return l.tipo == "Cliente";
-        }).length;
+        let qtdClientes = 0;
+        for (let i = 0; i < lista.length; i++) {
+            if (lista[i].tipo == "Cliente") {
+                qtdClientes++;
+            }
+        }
 
         res.render("relatorios/pessoas", {
-            filtros,
-            linhas,
-            qtdClientes,
-            qtdFuncionarios: linhas.length - qtdClientes
+            lista: lista,
+            filtros: filtros,
+            qtdClientes: qtdClientes,
+            qtdFuncionarios: lista.length - qtdClientes
         });
     }
 
     // GET /relatorios/faturamento
     async faturamento(req, res) {
 
-        let rel = new RelatorioModel();
         let periodo = lerPeriodo(req.query);
 
         let filtros = {
@@ -339,22 +448,25 @@ class relatorioController {
             fim: periodo.fim
         };
 
-        let linhas = periodo.erro == ""
-            ? await rel.faturamento(filtros) : [];
+        let lista = [];
+        if (periodo.erro == "") {
+            let relatorio = new RelatorioFaturamentoModel();
+            lista = await relatorio.listar(filtros);
+        }
 
         let totalItens = 0;
         let totalValor = 0;
-        linhas.forEach(function (l) {
-            totalItens += l.itens;
-            totalValor += l.valor;
-        });
+        for (let i = 0; i < lista.length; i++) {
+            totalItens += lista[i].itens;
+            totalValor += lista[i].valor;
+        }
 
         res.render("relatorios/faturamento", {
-            filtros,
+            lista: lista,
+            filtros: filtros,
             erro: periodo.erro,
-            linhas,
-            totalItens,
-            totalValor,
+            totalItens: totalItens,
+            totalValor: totalValor,
             periodoBR: dataBR(filtros.inicio) + " a " +
                        dataBR(filtros.fim)
         });
@@ -363,7 +475,6 @@ class relatorioController {
     // GET /relatorios/desperdicio
     async desperdicio(req, res) {
 
-        let rel = new RelatorioModel();
         let periodo = lerPeriodo(req.query);
 
         let filtros = {
@@ -372,25 +483,30 @@ class relatorioController {
             id_categoria: numeroOuZero(req.query.categoria)
         };
 
-        let linhas = periodo.erro == ""
-            ? await rel.desperdicio(filtros) : [];
+        let lista = [];
+        if (periodo.erro == "") {
+            let relatorio = new RelatorioDesperdicioModel();
+            lista = await relatorio.listar(filtros);
+        }
 
         let totalQtd = 0;
         let totalValor = 0;
-        linhas.forEach(function (l) {
-            totalQtd += l.quantidade;
-            totalValor += l.valor;
-        });
+        for (let i = 0; i < lista.length; i++) {
+            totalQtd += lista[i].quantidade;
+            totalValor += lista[i].valor;
+        }
+
+        let categoria = new categoriaModel();
 
         res.render("relatorios/desperdicio", {
-            filtros,
+            lista: lista,
+            filtros: filtros,
             erro: periodo.erro,
-            linhas,
-            totalQtd,
-            totalValor,
+            totalQtd: totalQtd,
+            totalValor: totalValor,
             periodoBR: dataBR(filtros.inicio) + " a " +
                        dataBR(filtros.fim),
-            categorias: await rel.listarCategorias()
+            listaCategorias: await categoria.listarCategorias()
         });
     }
 }

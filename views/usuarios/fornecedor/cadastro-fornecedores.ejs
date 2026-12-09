@@ -4,74 +4,36 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GreenGo - Gestão de Fornecedores</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+  <link rel="stylesheet" href="/css/tema-greengo.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 
   <style>
     body { background: #f6f8f5; }
-    .gestao-hero { background: linear-gradient(135deg, #f4fff7, #ffffff); }
-    .card-soft { border: 0; border-radius: 18px; box-shadow: 0 10px 26px rgba(20, 83, 45, 0.08); }
-    .toolbar-gestao { background: #ffffff; border: 1px solid #e7efe8; border-radius: 18px; padding: 18px; }
-    .btn-excluir-selecionados {
-      border-radius: 999px;
-      padding: 10px 18px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: .2s;
+    .card-soft {
+      border: 0;
+      border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(20, 83, 45, 0.08);
     }
-    .btn-excluir-selecionados:disabled {
-      opacity: .45;
-      cursor: not-allowed;
-    }
-    .btn-editar-item,
-    .btn-remover-produto {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: .2s;
-    }
-    .btn-editar-item {
-      border: 1px solid #cfead8;
-      background: #f4fff7;
-      color: #198754;
-    }
-    .btn-editar-item:hover {
-      background: #198754;
-      color: #fff;
-      transform: translateY(-1px);
-      box-shadow: 0 8px 18px rgba(25, 135, 84, .22);
-    }
-    .btn-remover-produto {
-      border: 1px solid #f2caca;
-      background: #fff7f7;
-      color: #dc3545;
-    }
-    .btn-remover-produto:hover {
-      background: #dc3545;
-      color: #fff;
-      transform: translateY(-1px);
-      box-shadow: 0 8px 18px rgba(220, 53, 69, .22);
+    .toolbar-gestao {
+      background: #ffffff;
+      border: 1px solid #e7efe8;
+      border-radius: 18px;
+      padding: 18px;
     }
     .table thead th {
       background: #eaf7ee !important;
-      color: #198754;
+      color: #0e3b2e;
       border-bottom: 0;
+      white-space: nowrap;
     }
     .table tbody tr { transition: .15s; }
     .table tbody tr:hover { background: #fbfffc; }
-    .badge-categoria {
-      background: #eef9f1;
-      color: #198754;
-      border: 1px solid #cfead8;
-      font-weight: 600;
-    }
     .modal-content { border: 0; border-radius: 18px; }
     .modal-icon {
       width: 48px;
@@ -84,6 +46,7 @@
       justify-content: center;
       font-size: 1.4rem;
     }
+
   </style>
 
 </head>
@@ -92,16 +55,20 @@
 <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
   <div class="container">
     <a class="navbar-brand fw-bold text-success d-flex align-items-center" href="/">
-      <img src="/imagens-produtos/imagens/img-site/logo-greengo.jpg" alt="Logo GreenGo" width="45" height="45" class="rounded me-2">
+      <img src="/imagens-produtos/imagens/img-site/logo-greengo.jpg"
+           alt="Logo GreenGo" width="45" height="45" class="rounded me-2">
       GreenGo
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuGestao">
+    <button class="navbar-toggler" type="button"
+            data-bs-toggle="collapse" data-bs-target="#menuGestao">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="menuGestao">
       <ul class="navbar-nav ms-auto">
         <li class="nav-item"><a class="nav-link" href="/">Início</a></li>
-        <li class="nav-item"><a class="nav-link" href="/gestao-produtos">Gestão</a></li>
+        <li class="nav-item">
+          <a class="nav-link" href="/gestao-produtos">Gestão</a>
+        </li>
         <% if (funcionarioLogado) { %>
           <li class="nav-item d-flex align-items-center ms-lg-3">
             <span class="text-muted small me-2">
@@ -122,8 +89,11 @@
 <header class="bg-white border-bottom py-4">
   <div class="container text-center">
     <h1 class="fw-bold text-success">Gestão de Fornecedores</h1>
-    <p class="text-muted mb-2">Cadastre, altere e exclua os fornecedores da GreenGo.</p>
-    <a href="/gestao-produtos" class="btn btn-sm btn-outline-success rounded-pill px-3">
+    <p class="text-muted mb-2">
+      Cadastre, altere e exclua os fornecedores da GreenGo.
+    </p>
+    <a href="/gestao-produtos"
+       class="btn btn-sm btn-outline-success rounded-pill px-3">
       <i class="bi bi-arrow-left me-1"></i> Voltar para Gestão
     </a>
   </div>
@@ -133,26 +103,32 @@
 
   <div class="row g-3 mb-4">
     <div class="col-md-4">
-      <div class="card h-100 card-soft card-resumo-gestao">
+      <div class="card h-100 card-soft">
         <div class="card-body">
-          <h5 class="card-title text-success"><i class="bi bi-truck me-1"></i>Total de fornecedores</h5>
-          <p class="card-text fs-4 fw-bold mb-0" id="totalFornecedores">0</p>
+          <h5 class="card-title text-success">
+            <i class="bi bi-truck me-1"></i>Total de fornecedores
+          </h5>
+          <p class="card-text fs-4 fw-bold mb-0"><%= totalFornecedores %></p>
         </div>
       </div>
     </div>
     <div class="col-md-4">
-      <div class="card h-100 card-soft card-resumo-gestao">
+      <div class="card h-100 card-soft">
         <div class="card-body">
-          <h5 class="card-title text-success"><i class="bi bi-check2-circle me-1"></i>Ativos</h5>
-          <p class="card-text fs-4 fw-bold mb-0" id="fornecedoresAtivos">0</p>
+          <h5 class="card-title text-success">
+            <i class="bi bi-check2-circle me-1"></i>Ativos
+          </h5>
+          <p class="card-text fs-4 fw-bold mb-0"><%= fornecedoresAtivos %></p>
         </div>
       </div>
     </div>
     <div class="col-md-4">
-      <div class="card h-100 card-soft card-resumo-gestao">
+      <div class="card h-100 card-soft">
         <div class="card-body">
-          <h5 class="card-title text-success"><i class="bi bi-slash-circle me-1"></i>Inativos</h5>
-          <p class="card-text fs-4 fw-bold mb-0" id="fornecedoresInativos">0</p>
+          <h5 class="card-title text-success">
+            <i class="bi bi-slash-circle me-1"></i>Inativos
+          </h5>
+          <p class="card-text fs-4 fw-bold mb-0"><%= fornecedoresInativos %></p>
         </div>
       </div>
     </div>
@@ -166,51 +142,95 @@
     <div class="card-body">
 
       <div class="toolbar-gestao mb-4">
-        <div class="toolbar-topo">
-          <div class="toolbar-busca">
-            <label for="buscaFornecedor" class="form-label fw-semibold">Buscar fornecedor</label>
+        <div class="row g-3 align-items-end">
+          <div class="col-md-8">
+            <label for="buscaFornecedor" class="form-label fw-semibold">
+              Buscar fornecedor
+            </label>
             <div class="input-group">
               <span class="input-group-text bg-white">
                 <i class="bi bi-search text-success"></i>
               </span>
-              <input type="text" class="form-control" id="buscaFornecedor" placeholder="Digite razão social, nome fantasia, CNPJ ou e-mail">
+              <input type="text" class="form-control" id="buscaFornecedor"
+                     placeholder="Digite razão social, nome fantasia, CNPJ ou e-mail">
             </div>
           </div>
 
-          <div class="toolbar-acoes">
-            <button type="button" class="btn btn-success btn-adicionar-produto" id="btnAdicionar" data-bs-toggle="modal" data-bs-target="#modalAdicionar">
+          <div class="col-md-4 text-md-end">
+            <button type="button" class="btn btn-success" id="btnAdicionar">
               <i class="bi bi-plus-circle"></i>
               Adicionar fornecedor
-            </button>
-
-            <button class="btn btn-danger btn-excluir-selecionados" id="btnExcluirSelecionados" disabled>
-              <i class="bi bi-trash3"></i>
-              Excluir selecionados
-              <span class="badge text-bg-light text-danger ms-1" id="qtdSelecionados">0</span>
             </button>
           </div>
         </div>
       </div>
 
-      <div id="mensagemGestao" class="alert alert-success d-none" role="alert"></div>
+      <div id="mensagemGestao" class="alert d-none" role="alert"></div>
 
       <div class="table-responsive">
         <table class="table table-hover align-middle">
           <thead>
             <tr>
-              <th style="width: 45px;"><input type="checkbox" class="form-check-input" id="marcarTodos"></th>
               <th>Razão social</th>
               <th>Nome fantasia</th>
               <th>CNPJ</th>
               <th>E-mail</th>
               <th>Telefone</th>
               <th>Cidade/UF</th>
-              <th>Cadastro</th>
               <th>Status</th>
               <th class="text-center">Ação</th>
             </tr>
           </thead>
-          <tbody id="corpoTabelaFornecedores"></tbody>
+          <tbody id="corpoTabelaFornecedores">
+            <% if (lista.length > 0) { %>
+              <% for (let i = 0; i < lista.length; i++) { %>
+                <tr class="linha-fornecedor">
+                  <td class="fw-semibold"><%= lista[i].razao_social %></td>
+                  <td>
+                    <%= lista[i].nome_fantasia ? lista[i].nome_fantasia : "-" %>
+                  </td>
+                  <td class="text-nowrap"><%= lista[i].cnpj %></td>
+                  <td><%= lista[i].email %></td>
+                  <td class="text-nowrap">
+                    <%= lista[i].telefone ? lista[i].telefone : "-" %>
+                  </td>
+                  <td>
+                    <%= lista[i].cidade
+                        ? lista[i].cidade + "/" + lista[i].uf
+                        : "-" %>
+                  </td>
+                  <td>
+                    <% if (lista[i].ativo == "S") { %>
+                      <span class="badge text-bg-success">Ativo</span>
+                    <% } else { %>
+                      <span class="badge text-bg-secondary">Inativo</span>
+                    <% } %>
+                  </td>
+                  <td class="text-center text-nowrap">
+                    <button type="button"
+                            class="btn btn-primary btnEditar me-1"
+                            data-id="<%= lista[i].id_pessoa %>"
+                            title="Editar fornecedor">
+                      <i class="fas fa-pen"></i>
+                    </button>
+                    <button type="button"
+                            class="btn btn-danger btnExclusao"
+                            data-codigoexclusao="<%= lista[i].id_pessoa %>"
+                            data-nome="<%= lista[i].razao_social %>"
+                            title="Excluir fornecedor">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              <% } %>
+            <% } else { %>
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">
+                  Nenhum fornecedor cadastrado até o momento.
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
         </table>
       </div>
     </div>
@@ -224,132 +244,171 @@
   <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
     <form id="formCadastroFornecedor" class="modal-content shadow" novalidate>
       <div class="modal-header border-0">
-        <h5 class="modal-title text-success fw-bold" id="tituloModal">
-          <i class="bi bi-plus-circle me-1"></i>
+        <h5 class="modal-title text-success fw-bold">
+          <i class="bi bi-plus-circle me-1" id="iconeModal"></i>
           <span id="textoTituloModal">Adicionar fornecedor</span>
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
 
       <div class="modal-body">
-        <input type="hidden" id="idEdicao">
+        <input type="hidden" id="idEdicao" value="">
+
+        <!-- mensagem de erro fica no topo do modal -->
+        <div class="alert alert-danger d-none"
+             id="erroAdicionarFornecedor"></div>
+
         <div class="row g-3">
-          <input type="hidden" id="tipoPessoa" value="PJ">
+
+          <!-- tb_pessoa (fornecedor não faz login: sem senha) -->
           <div class="col-12">
-            <h6 class="text-success fw-bold mb-0 mt-2">Dados de acesso e contato</h6>
+            <h6 class="text-success fw-bold mb-0 mt-2">Dados de contato</h6>
           </div>
           <div class="col-md-6">
-            <label for="email" class="form-label">E-mail *</label>
-            <input type="email" class="form-control" id="email" placeholder="fornecedor@email.com" maxlength="150" required>
+            <label for="forEmail" class="form-label">E-mail *</label>
+            <input type="email" class="form-control" id="forEmail"
+                   placeholder="fornecedor@email.com" maxlength="150">
             <div class="invalid-feedback">Informe um e-mail válido.</div>
           </div>
           <div class="col-md-6">
-            <label for="senha" class="form-label">Senha *</label>
-            <input type="password" class="form-control" id="senha" placeholder="Digite a senha" maxlength="255" autocomplete="new-password" required>
-            <div class="invalid-feedback">Informe a senha.</div>
-            <div class="form-text">Ao editar, deixe em branco para manter a senha atual.</div>
+            <label for="forTelefone" class="form-label">Telefone *</label>
+            <input type="text" class="form-control" id="forTelefone"
+                   placeholder="(18)9999-9999" maxlength="14"
+                   onkeyup="mTel(this)">
+            <div class="invalid-feedback">
+              Informe o telefone com DDD.
+            </div>
           </div>
-          <div class="col-md-6">
-            <label for="telefone" class="form-label">Telefone *</label>
-            <input type="text" class="form-control" id="telefone" placeholder="(18)9999-9999" maxlength="14" required onkeypress="mTel(this)">
-            <div class="invalid-feedback">Informe um telefone válido.</div>
-          </div>
-          <div class="col-md-6">
-            <label for="ativo" class="form-label">Conta ativa *</label>
-            <select class="form-select" id="ativo">
-              <option value="S" selected>Sim</option>
-              <option value="N">Não</option>
-            </select>
-          </div>
+
+          <!-- tb_pessoa_juridica -->
           <div class="col-12">
             <h6 class="text-success fw-bold mb-0 mt-2">Dados da empresa</h6>
           </div>
           <div class="col-md-6">
-            <label for="razaoSocial" class="form-label">Razão Social *</label>
-            <input type="text" class="form-control" id="razaoSocial" placeholder="Ex: Fazenda Boa Terra LTDA" maxlength="180" required>
-            <div class="invalid-feedback">Informe a razão social com pelo menos 3 caracteres.</div>
+            <label for="forRazaoSocial" class="form-label">
+              Razão Social *
+            </label>
+            <input type="text" class="form-control" id="forRazaoSocial"
+                   placeholder="Ex: Fazenda Boa Terra LTDA" maxlength="180">
+            <div class="invalid-feedback">
+              Informe a razão social (mínimo de 3 caracteres).
+            </div>
           </div>
           <div class="col-md-6">
-            <label for="nomeFantasia" class="form-label">Nome Fantasia *</label>
-            <input type="text" class="form-control" id="nomeFantasia" placeholder="Ex: Sítio Boa Terra" maxlength="150" required>
-            <div class="invalid-feedback">Informe o nome fantasia com pelo menos 3 caracteres.</div>
+            <label for="forNomeFantasia" class="form-label">
+              Nome Fantasia *
+            </label>
+            <input type="text" class="form-control" id="forNomeFantasia"
+                   placeholder="Ex: Sítio Boa Terra" maxlength="150">
+            <div class="invalid-feedback">
+              Informe o nome fantasia (mínimo de 3 caracteres).
+            </div>
           </div>
           <div class="col-md-6">
-            <label for="cnpj" class="form-label">CNPJ *</label>
-            <input type="text" class="form-control" id="cnpj" placeholder="99.999.999/9999-99" maxlength="18" required onkeyup="mascara('##.###.###/####-##',this,event)">
+            <label for="forCnpj" class="form-label">CNPJ *</label>
+            <input type="text" class="form-control" id="forCnpj"
+                   placeholder="99.999.999/9999-99" maxlength="18"
+                   onkeyup="mascara('##.###.###/####-##',this,event)">
             <div class="invalid-feedback">Informe um CNPJ válido.</div>
           </div>
+
+          <!-- dados do fornecedor -->
           <div class="col-12">
-            <h6 class="text-success fw-bold mb-0 mt-2">Dados do fornecedor</h6>
+            <h6 class="text-success fw-bold mb-0 mt-2">
+              Dados do fornecedor
+            </h6>
+          </div>
+          <div class="col-md-6" id="blocoDataCadastro">
+            <label for="forDataCadastro" class="form-label">
+              Data do cadastro
+            </label>
+            <input type="date" class="form-control bg-light"
+                   id="forDataCadastro" value="<%= hoje %>" readonly>
+            <div class="form-text">Preenchida automaticamente com a data de hoje.</div>
           </div>
           <div class="col-md-6">
-            <label for="dataCadastro" class="form-label">Data do cadastro *</label>
-            <input type="date" class="form-control" id="dataCadastro" placeholder="" required>
-            <div class="invalid-feedback">A data não pode ser futura.</div>
-          </div>
-          <div class="col-md-6">
-            <label for="status" class="form-label">Status *</label>
-            <select class="form-select" id="status">
-              <option value="ATIVO" selected>Ativo</option>
-              <option value="INATIVO">Inativo</option>
+            <label for="forAtivo" class="form-label">Status *</label>
+            <select class="form-select" id="forAtivo">
+              <option value="S" selected>Ativo</option>
+              <option value="N">Inativo</option>
             </select>
           </div>
+
+          <!-- tb_endereco -->
           <div class="col-12">
             <h6 class="text-success fw-bold mb-0 mt-2">Endereço</h6>
           </div>
           <div class="col-md-3">
-            <label for="cep" class="form-label">CEP *</label>
-            <input type="text" class="form-control" id="cep" placeholder="99999-999" maxlength="9" required onkeyup="mascara('#####-###',this,event)">
-            <div class="invalid-feedback">Informe um CEP válido.</div>
+            <label for="forCep" class="form-label">CEP *</label>
+            <input type="text" class="form-control" id="forCep"
+                   placeholder="00000-000" maxlength="9"
+                   onkeyup="mascara('#####-###',this,event)">
+            <div class="invalid-feedback">Informe o CEP completo.</div>
             <div class="form-text text-danger" id="erroCepFornecedor"></div>
           </div>
           <div class="col-md-6">
-            <label for="logradouro" class="form-label">Endereço *</label>
-            <input type="text" class="form-control" id="logradouro" placeholder="Ex: Rua das Palmeiras" maxlength="150" required>
+            <label for="forRua" class="form-label">Endereço *</label>
+            <input type="text" class="form-control" id="forRua"
+                   placeholder="Ex: Rua das Palmeiras" maxlength="150">
             <div class="invalid-feedback">Informe o endereço.</div>
           </div>
           <div class="col-md-3">
-            <label for="numero" class="form-label">Número *</label>
-            <input type="text" class="form-control" id="numero" placeholder="Ex: 123" maxlength="20" required onkeyup="somenteNumeroCampo(this)">
-            <div class="invalid-feedback">Informe o número.</div>
+            <label for="forNumero" class="form-label">Número *</label>
+            <input type="number" class="form-control" id="forNumero"
+                   placeholder="Ex: 123" min="1">
+            <div class="invalid-feedback">Informe um número válido.</div>
           </div>
           <div class="col-md-4">
-            <label for="bairro" class="form-label">Bairro *</label>
-            <input type="text" class="form-control" id="bairro" placeholder="Ex: Centro" maxlength="100" required>
+            <label for="forBairro" class="form-label">Bairro *</label>
+            <input type="text" class="form-control" id="forBairro"
+                   placeholder="Ex: Centro" maxlength="100">
             <div class="invalid-feedback">Informe o bairro.</div>
           </div>
           <div class="col-md-4">
-            <label for="cidade" class="form-label">Cidade *</label>
-            <input type="text" class="form-control" id="cidade" placeholder="Ex: Presidente Prudente" maxlength="100" required>
-            <div class="invalid-feedback">Informe a cidade sem números.</div>
+            <label for="forCidade" class="form-label">Cidade *</label>
+            <input type="text" class="form-control" id="forCidade"
+                   placeholder="Ex: Presidente Prudente" maxlength="100">
+            <div class="invalid-feedback">Informe a cidade.</div>
           </div>
           <div class="col-md-2">
-            <label for="estado" class="form-label">Estado *</label>
-            <select class="form-select" id="estado" required><option value="">UF</option><option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PR">PR</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option></select>
+            <label for="forEstado" class="form-label">Estado *</label>
+            <select class="form-select" id="forEstado">
+              <option value="">UF</option>
+              <option value="AC">AC</option><option value="AL">AL</option>
+              <option value="AP">AP</option><option value="AM">AM</option>
+              <option value="BA">BA</option><option value="CE">CE</option>
+              <option value="DF">DF</option><option value="ES">ES</option>
+              <option value="GO">GO</option><option value="MA">MA</option>
+              <option value="MT">MT</option><option value="MS">MS</option>
+              <option value="MG">MG</option><option value="PA">PA</option>
+              <option value="PB">PB</option><option value="PR">PR</option>
+              <option value="PE">PE</option><option value="PI">PI</option>
+              <option value="RJ">RJ</option><option value="RN">RN</option>
+              <option value="RS">RS</option><option value="RO">RO</option>
+              <option value="RR">RR</option><option value="SC">SC</option>
+              <option value="SP">SP</option><option value="SE">SE</option>
+              <option value="TO">TO</option>
+            </select>
             <div class="invalid-feedback">Selecione o estado.</div>
           </div>
           <div class="col-md-2">
-            <label for="complemento" class="form-label">Complemento</label>
-            <input type="text" class="form-control" id="complemento" placeholder="Ex: Sala 2" maxlength="100">
+            <label for="forComplemento" class="form-label">Complemento</label>
+            <input type="text" class="form-control" id="forComplemento"
+                   placeholder="Ex: Apto 2" maxlength="100">
           </div>
-          <div class="col-12">
-            <div class="form-check form-switch">
-              <input class="form-check-input" type="checkbox" role="switch" id="principal" checked>
-              <label class="form-check-label" for="principal">Endereço principal</label>
-            </div>
-          </div>
+
         </div>
 
-        <div class="alert alert-danger d-none mt-3 mb-0" id="erroAdicionarFornecedor">
-          Preencha corretamente os campos obrigatórios.
-        </div>
       </div>
 
       <div class="modal-footer border-0">
-        <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">
+        <button type="button" class="btn btn-light border rounded-pill px-4"
+                data-bs-dismiss="modal">
           Cancelar
         </button>
-        <button type="submit" class="btn btn-success rounded-pill px-4" id="btnSalvarFornecedor">
+        <button type="submit" class="btn btn-success rounded-pill px-4"
+                id="btnSalvarFornecedor">
           <i class="bi bi-check-circle me-1"></i>
           <span id="textoBtnSalvar">Adicionar</span>
         </button>
@@ -358,11 +417,13 @@
   </div>
 </div>
 
+<!-- Modal de confirmação da exclusão -->
 <div class="modal fade" id="modalExcluir" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content shadow">
       <div class="modal-header border-0 pb-0">
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
 
       <div class="modal-body text-center px-4">
@@ -370,14 +431,18 @@
           <i class="bi bi-trash3"></i>
         </div>
         <h5 class="fw-bold mb-2">Confirmar exclusão</h5>
-        <p class="text-muted mb-0" id="textoModalExcluir">Deseja realmente excluir?</p>
+        <p class="text-muted mb-0" id="textoModalExcluir">
+          Deseja realmente excluir?
+        </p>
       </div>
 
       <div class="modal-footer border-0 justify-content-center pb-4">
-        <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">
+        <button type="button" class="btn btn-light border rounded-pill px-4"
+                data-bs-dismiss="modal">
           Cancelar
         </button>
-        <button type="button" class="btn btn-danger rounded-pill px-4" id="confirmarExclusao">
+        <button type="button" class="btn btn-danger rounded-pill px-4"
+                id="confirmarExclusao">
           <i class="bi bi-check-circle me-1"></i> Confirmar
         </button>
       </div>
@@ -386,16 +451,14 @@
 </div>
 
 
-
 <footer class="bg-success text-white text-center py-3 mt-5">
   <p class="mb-0">GreenGo © 2026</p>
 </footer>
 
 
-
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="js/validacao/validacoes.js"></script>
-<script src="js/validacao/fornecedor-validacao.js"></script>
+<script src="/js/validacao/validacoes.js"></script>
+<script src="/js/validacao/fornecedor-validacao.js"></script>
 
 </body>
 </html>

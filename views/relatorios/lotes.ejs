@@ -8,11 +8,26 @@
     return Number(v).toLocaleString('pt-BR',
       { style: 'currency', currency: 'BRL' });
   }
-  function nomeDe(lista, id, padrao) {
-    for (let i = 0; i < lista.length; i++) {
-      if (lista[i].id == id) { return lista[i].nome; }
+  // nome do que foi escolhido em cada filtro
+  // (aparece no texto "Filtros:" e na impressão)
+  let nomeCategoria = "Todas";
+  for (let i = 0; i < listaCategorias.length; i++) {
+    if (listaCategorias[i].id_categoria == filtros.id_categoria) {
+      nomeCategoria = listaCategorias[i].nome;
     }
-    return padrao;
+  }
+  let nomeFornecedor = "Todos";
+  for (let i = 0; i < listaFornecedores.length; i++) {
+    if (listaFornecedores[i].id_pessoa == filtros.id_fornecedor) {
+      nomeFornecedor = listaFornecedores[i].nome_fantasia ||
+                       listaFornecedores[i].razao_social;
+    }
+  }
+  let nomeProduto = "Todos";
+  for (let i = 0; i < listaProdutos.length; i++) {
+    if (listaProdutos[i].id_produto == filtros.id_produto) {
+      nomeProduto = listaProdutos[i].nome;
+    }
   }
   let textoEstoque = { todos: "todos", com: "só com estoque",
                        zerados: "só zerados" };
@@ -49,12 +64,12 @@
         <label for="categoria" class="form-label">Categoria</label>
         <select class="form-select" id="categoria" name="categoria">
           <option value="0">Todas</option>
-          <% categorias.forEach(function (c) { %>
-            <option value="<%= c.id %>"
-              <%= c.id == filtros.id_categoria ? "selected" : "" %>>
-              <%= c.nome %>
+          <% for (let i = 0; i < listaCategorias.length; i++) { %>
+            <option value="<%= listaCategorias[i].id_categoria %>"
+              <%= listaCategorias[i].id_categoria == filtros.id_categoria ? "selected" : "" %>>
+              <%= listaCategorias[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -62,12 +77,12 @@
         <label for="fornecedor" class="form-label">Fornecedor</label>
         <select class="form-select" id="fornecedor" name="fornecedor">
           <option value="0">Todos</option>
-          <% fornecedores.forEach(function (fo) { %>
-            <option value="<%= fo.id %>"
-              <%= fo.id == filtros.id_fornecedor ? "selected" : "" %>>
-              <%= fo.nome %>
+          <% for (let i = 0; i < listaFornecedores.length; i++) { %>
+            <option value="<%= listaFornecedores[i].id_pessoa %>"
+              <%= listaFornecedores[i].id_pessoa == filtros.id_fornecedor ? "selected" : "" %>>
+              <%= listaFornecedores[i].nome_fantasia || listaFornecedores[i].razao_social %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -75,12 +90,12 @@
         <label for="produto" class="form-label">Produto</label>
         <select class="form-select" id="produto" name="produto">
           <option value="0">Todos</option>
-          <% produtos.forEach(function (p) { %>
-            <option value="<%= p.id %>"
-              <%= p.id == filtros.id_produto ? "selected" : "" %>>
-              <%= p.nome %>
+          <% for (let i = 0; i < listaProdutos.length; i++) { %>
+            <option value="<%= listaProdutos[i].id_produto %>"
+              <%= listaProdutos[i].id_produto == filtros.id_produto ? "selected" : "" %>>
+              <%= listaProdutos[i].nome %>
             </option>
-          <% }) %>
+          <% } %>
         </select>
       </div>
 
@@ -108,9 +123,9 @@
 <p class="small text-muted">
   <strong>Filtros:</strong> validade de <%= periodoBR %>;
   estoque <%= textoEstoque[filtros.estoque] %>;
-  categoria <%= nomeDe(categorias, filtros.id_categoria, "Todas") %>;
-  fornecedor <%= nomeDe(fornecedores, filtros.id_fornecedor, "Todos") %>;
-  produto <%= nomeDe(produtos, filtros.id_produto, "Todos") %>.
+  categoria <%= nomeCategoria %>;
+  fornecedor <%= nomeFornecedor %>;
+  produto <%= nomeProduto %>.
 </p>
 
 <!-- ===================== TOTAIS ===================== -->
@@ -119,7 +134,7 @@
     <div class="card card-soft card-total h-100">
       <div class="card-body">
         <div class="text-muted small">Lotes encontrados</div>
-        <div class="valor"><%= linhas.length %></div>
+        <div class="valor"><%= lista.length %></div>
       </div>
     </div>
   </div>
@@ -152,62 +167,90 @@
           </tr>
         </thead>
         <tbody>
-          <% if (linhas.length == 0) { %>
+          <% if (lista.length == 0) { %>
             <tr>
               <td colspan="8" class="text-center text-muted py-4">
                 Nenhum lote encontrado com esses filtros.
               </td>
             </tr>
           <% } %>
-          <% linhas.forEach(function (l) {
-               let cor, texto;
-               if (l.dias < 0) {
+          <% for (let i = 0; i < lista.length; i++) {
+               let dias = lista[i].dias;
+
+               // cor e texto do selo de validade
+               let cor = "";
+               let texto = "";
+               if (dias < 0) {
                  cor = "dark";
-                 texto = "vencido há " + (-l.dias) + (l.dias == -1 ? " dia" : " dias");
-               } else if (l.dias == 0) {
-                 cor = "danger"; texto = "vence hoje";
+                 if (dias == -1) {
+                   texto = "vencido há 1 dia";
+                 } else {
+                   texto = "vencido há " + (-dias) + " dias";
+                 }
+               } else if (dias == 0) {
+                 cor = "danger";
+                 texto = "vence hoje";
                } else {
-                 cor = l.dias <= 2 ? "danger" : (l.dias <= 7 ? "warning" : "secondary");
-                 texto = l.dias == 1 ? "1 dia" : l.dias + " dias";
+                 if (dias <= 2) {
+                   cor = "danger";
+                 } else if (dias <= 7) {
+                   cor = "warning";
+                 } else {
+                   cor = "secondary";
+                 }
+                 if (dias == 1) {
+                   texto = "1 dia";
+                 } else {
+                   texto = dias + " dias";
+                 }
                }
-               let situacao = l.quantidade == 0 ? "Zerado"
-                 : (l.dias < 0 ? "Descartar"
-                 : (l.em_promocao ? "Em promoção" : "Sem promoção"));
+
+               // situação (aparece só na impressão)
+               let situacao = "";
+               if (lista[i].quantidade == 0) {
+                 situacao = "Zerado";
+               } else if (dias < 0) {
+                 situacao = "Descartar";
+               } else if (lista[i].emPromocao) {
+                 situacao = "Em promoção";
+               } else {
+                 situacao = "Sem promoção";
+               }
           %>
-            <tr class="<%= l.quantidade == 0 ? 'text-muted' : '' %>">
+            <tr class="<%= lista[i].quantidade == 0 ? 'text-muted' : '' %>">
               <td>
-                <span class="fw-semibold"><%= l.nome %></span>
-                <div class="small text-muted"><%= l.categoria %></div>
+                <span class="fw-semibold"><%= lista[i].produto %></span>
+                <div class="small text-muted"><%= lista[i].categoria %></div>
               </td>
-              <td><%= l.lote %></td>
-              <td><%= l.fornecedor %></td>
+              <td><%= lista[i].lote %></td>
+              <td><%= lista[i].fornecedor %></td>
               <td class="text-nowrap">
-                <%= l.validade %>
+                <%= lista[i].validade %>
                 <div><span class="badge text-bg-<%= cor %>"><%= texto %></span></div>
               </td>
-              <td class="text-end"><%= l.quantidade %></td>
-              <td class="text-end"><%= moeda(l.preco) %></td>
+              <td class="text-end"><%= lista[i].quantidade %></td>
+              <td class="text-end"><%= moeda(lista[i].preco) %></td>
               <td class="text-end text-nowrap">
-                <% if (l.quantidade == 0) { %>
+                <% if (lista[i].quantidade == 0) { %>
                   -
-                <% } else if (l.em_risco == null) { %>
+                <% } else if (lista[i].emRisco == null) { %>
                   sem custo
                 <% } else { %>
-                  <%= moeda(l.em_risco) %>
+                  <%= moeda(lista[i].emRisco) %>
                 <% } %>
               </td>
               <td class="text-center no-print">
-                <% if (l.quantidade == 0) { %>
+                <% if (lista[i].quantidade == 0) { %>
                   <span class="badge text-bg-light border">Zerado</span>
-                <% } else if (l.dias < 0) { %>
-                  <a href="/descartes?lote=<%= l.id_lote %>"
+                <% } else if (lista[i].dias < 0) { %>
+                  <a href="/descartes?lote=<%= lista[i].loteId %>"
                      class="btn btn-sm btn-outline-danger rounded-pill text-nowrap">
                     <i class="bi bi-trash3"></i> Descartar
                   </a>
-                <% } else if (l.em_promocao) { %>
+                <% } else if (lista[i].emPromocao) { %>
                   <span class="badge text-bg-info">Em promoção</span>
                 <% } else { %>
-                  <a href="/promocoes?lote=<%= l.id_lote %>"
+                  <a href="/promocoes?lote=<%= lista[i].loteId %>"
                      class="btn btn-sm btn-outline-success rounded-pill text-nowrap">
                     <i class="bi bi-percent"></i> Criar promoção
                   </a>
@@ -215,7 +258,7 @@
               </td>
               <td class="text-center d-none d-print-table-cell"><%= situacao %></td>
             </tr>
-          <% }) %>
+          <% } %>
         </tbody>
       </table>
     </div>

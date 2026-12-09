@@ -3,26 +3,54 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GreenGo - Frescor da Feira</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <title>GreenGo - Hortifruti selecionado</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+  <!-- tema GreenGo: cores com contraste adequado e foco visível -->
+  <link rel="stylesheet" href="/css/tema-greengo.css">
+  <!-- fontes: DM Serif Display (títulos) e Manrope (texto) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <!-- estilo Empório da loja (a gestão continua com style.css) -->
+  <link rel="stylesheet" href="/css/loja-emporio.css">
 </head>
-<body>
+<body class="pagina-loja">
+
+<!-- Acessibilidade: quem usa teclado pula direto para os produtos -->
+<a href="#produtos" class="pular-conteudo">Pular para os produtos</a>
 <%# cliente vem do res.locals; se o middleware não rodou, vira null em vez de dar erro %>
 <% const clienteSessao = (typeof cliente !== 'undefined' && cliente) ? cliente : null; %>
+<% const temPromo = (typeof listarPromo !== 'undefined' && listarPromo && listarPromo.length > 0); %>
+<%
+  // nome da categoria -> valor do filtro (frutas, legumes ou verduras)
+  // ignora acento, maiúscula e singular/plural: "Fruta" vira "frutas"
+  function filtroCategoria(nome) {
+    let n = String(nome || '').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    if (n.indexOf('frut') == 0) return 'frutas';
+    if (n.indexOf('legum') == 0) return 'legumes';
+    if (n.indexOf('verdur') == 0) return 'verduras';
+    return n;
+  }
+%>
 
-<!-- Cabeçalho  -->
+<!-- Cabeçalho -->
 <header class="topo">
-  <div class="logo" style="display: flex; align-items: center; gap: 10px;">
-    <img src="imagens-produtos/imagens/img-site/logo-greengo.jpg" alt="Greengo" style="height: 50px; cursor: pointer;">
-    <span class="logo-texto">Greengo</span>
-  </div>
-  <!-- Menu de navegação  -->
-  <nav class="menu-links">
+  <a href="/" class="marca" aria-label="GreenGo, página inicial">
+    <img src="/imagens-produtos/imagens/img-site/logo-greengo-simbolo.png" alt="">
+    <span>GreenGo</span>
+  </a>
+
+  <!-- Menu de navegação -->
+  <nav class="menu-links" aria-label="Menu principal">
     <a href="/">Início</a>
-    <a href="#ofertas">Ofertas</a>
+    <a href="#ofertas" class="link-ofertas">Ofertas</a>
     <a href="#produtos">Produtos</a>
     <a href="#sobre">Sobre</a>
     <!-- área interna: leva ao login do funcionário -->
@@ -30,33 +58,33 @@
 
 <% if (clienteSessao) { %>
     <div class="dropdown">
-        <a href="#" class="menu-usuario dropdown-toggle text-decoration-none"
-           data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="fa-solid fa-user"></i>
-            Olá, <%= String(clienteSessao.nome || 'cliente').split(' ')[0] %>
-        </a>
+      <a href="#" class="menu-usuario dropdown-toggle"
+         data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="fa-solid fa-user" aria-hidden="true"></i>
+        Olá, <%= String(clienteSessao.nome || 'cliente').split(' ')[0] %>
+      </a>
 
-        <ul class="dropdown-menu dropdown-menu-end">
-            <li>
-                <a class="dropdown-item" href="/pedidos">
-                    <i class="fa-solid fa-bag-shopping me-2"></i>
-                    Meus pedidos
-                </a>
-            </li>
-            <li>
-                <a class="dropdown-item" href="/perfil">
-                    <i class="fa-solid fa-user-pen me-2"></i>
-                    Meu perfil
-                </a>
-            </li>
-            <li><hr class="dropdown-divider"></li>
-            <li>
-                <a class="dropdown-item text-danger" href="/cliente/logout">
-                    <i class="fa-solid fa-right-from-bracket me-2"></i>
-                    Sair
-                </a>
-            </li>
-        </ul>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li>
+          <a class="dropdown-item" href="/pedidos">
+            <i class="fa-solid fa-bag-shopping me-2" aria-hidden="true"></i>
+            Meus pedidos
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="/perfil">
+            <i class="fa-solid fa-user-pen me-2" aria-hidden="true"></i>
+            Meu perfil
+          </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <a class="dropdown-item text-danger" href="/cliente/logout">
+            <i class="fa-solid fa-right-from-bracket me-2" aria-hidden="true"></i>
+            Sair
+          </a>
+        </li>
+      </ul>
     </div>
 <% } else { %>
     <a href="#" id="btn-conta">Minha Conta</a>
@@ -65,216 +93,233 @@
 
   <div class="icons">
     <!-- Campo de Pesquisa -->
-    <div class="search-container">
-      <input 
-        type="text" 
-        id="search-input" 
-        placeholder="Buscar produtos..." 
-        aria-label="Buscar produtos"
-        autocomplete="off"
-      >
-      <button id="search-btn" aria-label="Pesquisar">
-        <i class="fa-solid fa-magnifying-glass"></i>
+    <div class="search-container" role="search">
+      <input type="text" id="search-input" placeholder="Buscar produtos..."
+             aria-label="Buscar produtos" autocomplete="off">
+      <button type="button" id="search-btn" aria-label="Pesquisar">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       </button>
     </div>
-    
-    <div class="cart-icon" role="button" aria-label="Carrinho de compras" tabindex="0"
-         data-bs-toggle="modal" data-bs-target="#modalCarrinho">
-      <i class="fa-solid fa-cart-shopping"></i>
+
+    <button type="button" class="cart-icon" aria-label="Carrinho de compras"
+            data-bs-toggle="modal" data-bs-target="#modalCarrinho">
+      <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
       <span class="cart-counter" id="contadorCarrinho">0</span>
-    </div>
+    </button>
   </div>
 </header>
 
-<!-- Banner Simples -->
-<section id="inicio" class="banner">
+<main id="conteudo">
+
+<!-- Banner: mesma foto e mesma altura (520px) -->
+<section id="inicio" class="banner" aria-labelledby="tituloBanner">
   <div class="banner-texto">
-    <h1 class="hero-title">
-      <span class="hero-line-1">Frescor da Feira,</span>
-      <span class="hero-line-2">na Sua Casa</span>
-    </h1>
-    <p class="hero-subtitle">Produtos frescos e saudáveis direto para sua porta</p>
-    <button class="cta-button" onclick="scrollToProducts()">
-      Ver Produtos
-      <i class="fas fa-arrow-right"></i>
-    </button>
+    <span class="rotulo">Hortifruti selecionado</span>
+    <h1 id="tituloBanner">Escolhido a dedo,<br>entregue hoje.</h1>
+    <p>Frutas, legumes e verduras de produtores da região, direto para a sua casa.</p>
+    <div class="banner-acoes">
+      <a class="btn-banner" href="#produtos">Comprar agora</a>
+      <a class="link-banner" href="#ofertas">Ver ofertas</a>
+    </div>
   </div>
 </section>
 
-<!-- Seção de Ofertas -->
-<section id="ofertas" class="ofertas container my-5">
-  <div class="text-center mb-4">
-    <h2 class="text-success">Nossas Ofertas</h2>
-    <p class="ofertas-subtitulo">Ofertas selecionadas para deixar sua compra mais prática e econômica.</p>
-  </div>
-
-  <div id="carouselOfertas" class="carousel slide" data-bs-ride="carousel" data-bs-interval="4000">
-    <div class="carousel-indicators">
-      <button type="button" data-bs-target="#carouselOfertas" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Oferta 1"></button>
-      <button type="button" data-bs-target="#carouselOfertas" data-bs-slide-to="1" aria-label="Oferta 2"></button>
-      <button type="button" data-bs-target="#carouselOfertas" data-bs-slide-to="2" aria-label="Oferta 3"></button>
-    </div>
-
-    <div class="carousel-inner rounded-3 shadow-sm">
-      <div class="carousel-item active">
-        <div class="oferta-slide">
-          <img src="imagens-produtos/imagens/promo-banana.png" class="d-block w-100 oferta-carousel-img object-fit-fill" alt="Promo Banana">
-        </div>
-      </div>
-
-      <div class="carousel-item">
-        <div class="oferta-slide">
-          <img src="imagens-produtos/imagens/promo-alface.png" class="d-block w-100 oferta-carousel-img object-fit-fill" alt="Promo Alface">
-        </div>
-      </div>
-
-      <div class="carousel-item">
-        <div class="oferta-slide">
-          <img src="imagens-produtos/imagens/promo-tomate.png" class="d-block w-100 oferta-carousel-img object-fit-fill" alt="Promo Tomate">
-        </div>
-      </div>
-    </div>
-
-    <button class="carousel-control-prev" type="button" data-bs-target="#carouselOfertas" data-bs-slide="prev">
-      <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-      <span class="visually-hidden">Anterior</span>
-    </button>
-    <button class="carousel-control-next" type="button" data-bs-target="#carouselOfertas" data-bs-slide="next">
-      <span class="carousel-control-next-icon" aria-hidden="true"></span>
-      <span class="visually-hidden">Próximo</span>
-    </button>
-  </div>
-</section><hr>
-
-<!-- Produtos  -->
-<section id="produtos" class="produtos">
-  <h2>Nossos Produtos</h2>
-  
-  <!-- Filtros de Categoria -->
-  <div class="filtros-categoria">
-    <button class="filtro-btn active" data-categoria="todos" onclick="filtrarPorCategoria('todos')">
-      <i class="fas fa-th"></i> Todos
-    </button>
-    <button class="filtro-btn" data-categoria="frutas" onclick="filtrarPorCategoria('frutas')">
-      <i class="fas fa-apple-alt"></i> Frutas
-    </button>
-    <button class="filtro-btn" data-categoria="legumes" onclick="filtrarPorCategoria('legumes')">
-      <i class="fas fa-carrot"></i> Legumes
-    </button>
-    <button class="filtro-btn" data-categoria="verduras" onclick="filtrarPorCategoria('verduras')">
-      <i class="fas fa-leaf"></i> Verduras
-    </button>
-    <button class="filtro-btn" data-categoria="promocao" onclick="filtrarPorCategoria('promocao')">
-      <i class="fas fa-percent"></i> Promoção
-    </button>
-  </div>
-
- <div class="grid" id="produtos-grid">
-    <!-- telas de produtos -->
-     <% if (typeof listarPromo !== 'undefined' && listarPromo && listarPromo.length > 0) { %>
-  <% for (let i = 0; i < listarPromo.length; i++) { %>
-    <div class="produto produto-promo"
-         data-name="<%= listarPromo[i].produto %>"
-         data-categoria="promocao"
-         data-preco="<%= Number(listarPromo[i].itens_valor).toFixed(2) %>"
-         data-descricao="<%= listarPromo[i].descricao || 'Produto em promoção.' %>"
-         data-estoque="<%= listarPromo[i].itens_qntd %>"
-         onclick="abrirProdutoDetalhe(event, this)"
-         role="button">
-
-      <span class="badge text-bg-danger position-absolute m-2">
-        -<%= Number(listarPromo[i].percentual_desconto).toFixed(0) %>%
+<!-- Ofertas: vêm do banco (promoções vigentes em "Definir Promoção") -->
+<section id="ofertas" class="ofertas" aria-labelledby="tituloOfertas">
+  <div class="secao">
+    <div>
+      <span class="rotulo">Ofertas da semana</span>
+      <h2 id="tituloOfertas">Nossas Ofertas</h2>
+      <p class="ofertas-subtitulo">
+        Ofertas selecionadas para deixar sua compra mais prática e econômica.
+      </p>
+<% if (temPromo) { %>
+      <span class="ofertas-total">
+        <%= listarPromo.length %> produto(s) com desconto
       </span>
-
-      <img src="<%= listarPromo[i].imagem ? listarPromo[i].imagem : '/imagens-produtos/produto-sem-imagem.webp' %>"
-           alt="<%= listarPromo[i].produto %>">
-
-      <span class="badge text-bg-light"><%= listarPromo[i].categoria || '' %></span>
-      <h3><%= listarPromo[i].produto %></h3>
-      <p class="text-muted small mb-1"><%= listarPromo[i].marca || '' %></p>
-
-      <p class="mb-1">
-        <small class="text-muted text-decoration-line-through">
-          R$ <%= Number(listarPromo[i].preco).toFixed(2).replace('.', ',') %>
-        </small>
-      </p>
-      <p class="text-success fw-bold">
-        R$ <%= Number(listarPromo[i].itens_valor).toFixed(2).replace('.', ',') %>
-      </p>
-
-     <button type="button" class="btn btn-success w-100 mt-2 addCarrinho"
-        data-produto="<%= listarPromo[i].id_produto %>"
-        data-promocao="<%= listarPromo[i].id_promocao %>"
-        data-preco-promo="<%= Number(listarPromo[i].itens_valor).toFixed(2) %>">
-  <i class="fa-solid fa-cart-plus me-1"></i> Adicionar ao carrinho
-</button>
+<% } %>
     </div>
+
+<% if (temPromo) { %>
+    <ul class="faixa-ofertas">
+  <% for (let i = 0; i < listarPromo.length; i++) { %>
+      <li class="oferta-card">
+        <div class="produto-foto">
+          <img src="<%= listarPromo[i].imagem ? listarPromo[i].imagem : '/imagens-produtos/produto-sem-imagem.webp' %>"
+               alt="" loading="lazy">
+          <span class="selo-desconto">
+            <span class="visually-hidden">Desconto de</span>
+            -<%= Number(listarPromo[i].percentual_desconto).toFixed(0) %>%
+          </span>
+        </div>
+        <p class="produto-marca"><%= listarPromo[i].marca || '' %></p>
+        <h3><%= listarPromo[i].nome %></h3>
+        <p class="preco">
+          <span class="visually-hidden">Preço com desconto:</span>
+          R$ <%= Number(listarPromo[i].itens_valor).toFixed(2).replace('.', ',') %>
+          <s class="preco-antigo">
+            <span class="visually-hidden">Preço anterior:</span>
+            R$ <%= Number(listarPromo[i].preco).toFixed(2).replace('.', ',') %>
+          </s>
+        </p>
+        <button type="button" class="btn-adicionar addCarrinho"
+                data-produto="<%= listarPromo[i].id_produto %>"
+                data-promocao="<%= listarPromo[i].id_promocao %>"
+                data-preco-promo="<%= Number(listarPromo[i].itens_valor).toFixed(2) %>"
+                data-nome="<%= listarPromo[i].nome %>"
+                aria-label="Adicionar <%= listarPromo[i].nome %> em oferta ao carrinho">
+          Adicionar
+        </button>
+      </li>
+  <% } %>
+    </ul>
+<% } else { %>
+    <p class="sem-ofertas">Novas ofertas em breve. Confira nossos produtos abaixo.</p>
+<% } %>
+  </div>
+</section>
+
+<!-- Produtos -->
+<section id="produtos" class="produtos secao" aria-labelledby="tituloProdutos">
+  <div class="topo-secao">
+    <div>
+      <span class="rotulo">Nossa seleção</span>
+      <h2 id="tituloProdutos">Nossos Produtos</h2>
+    </div>
+
+    <!-- Filtros de Categoria -->
+    <div class="filtros-categoria" role="group" aria-label="Filtrar produtos por categoria">
+      <button class="filtro-btn active" type="button" data-categoria="todos"
+              aria-pressed="true" onclick="filtrarPorCategoria('todos')">Todos</button>
+      <button class="filtro-btn" type="button" data-categoria="frutas"
+              aria-pressed="false" onclick="filtrarPorCategoria('frutas')">Frutas</button>
+      <button class="filtro-btn" type="button" data-categoria="legumes"
+              aria-pressed="false" onclick="filtrarPorCategoria('legumes')">Legumes</button>
+      <button class="filtro-btn" type="button" data-categoria="verduras"
+              aria-pressed="false" onclick="filtrarPorCategoria('verduras')">Verduras</button>
+      <button class="filtro-btn" type="button" data-categoria="promocao"
+              aria-pressed="false" onclick="filtrarPorCategoria('promocao')">Promoção</button>
+    </div>
+  </div>
+
+  <div class="grid" id="produtos-grid">
+<% if (temPromo) { %>
+  <% for (let i = 0; i < listarPromo.length; i++) { %>
+    <%# cards de promoção: aparecem só na aba "Promoção" %>
+    <article class="produto produto-promo"
+             data-name="<%= listarPromo[i].nome %>"
+             data-categoria="promocao"
+             data-preco="<%= Number(listarPromo[i].itens_valor).toFixed(2) %>"
+             data-descricao="<%= listarPromo[i].descricao || 'Produto em promoção.' %>"
+             data-estoque="<%= listarPromo[i].qnt %>">
+      <div class="produto-foto">
+        <img src="<%= listarPromo[i].imagem ? listarPromo[i].imagem : '/imagens-produtos/produto-sem-imagem.webp' %>"
+             alt="" loading="lazy">
+        <span class="selo-desconto">
+          <span class="visually-hidden">Desconto de</span>
+          -<%= Number(listarPromo[i].percentual_desconto).toFixed(0) %>%
+        </span>
+      </div>
+      <p class="produto-marca"><%= listarPromo[i].marca || '' %></p>
+      <h3><%= listarPromo[i].nome %></h3>
+      <p class="preco">
+        <span class="visually-hidden">Preço com desconto:</span>
+        R$ <%= Number(listarPromo[i].itens_valor).toFixed(2).replace('.', ',') %>
+        <s class="preco-antigo">
+          <span class="visually-hidden">Preço anterior:</span>
+          R$ <%= Number(listarPromo[i].preco).toFixed(2).replace('.', ',') %>
+        </s>
+      </p>
+      <button type="button" class="btn-adicionar addCarrinho"
+              data-produto="<%= listarPromo[i].id_produto %>"
+              data-promocao="<%= listarPromo[i].id_promocao %>"
+              data-preco-promo="<%= Number(listarPromo[i].itens_valor).toFixed(2) %>"
+              data-nome="<%= listarPromo[i].nome %>"
+              aria-label="Adicionar <%= listarPromo[i].nome %> em oferta ao carrinho">
+        Adicionar
+      </button>
+    </article>
   <% } %>
 <% } %>
 
     <%# "lista" vem do controller: res.render('home/index', { lista }) %>
-    <% if (lista && lista.length > 0) { %>
-      <% for (let i = 0; i < lista.length; i++) { %>
-
-        <div class="produto"
+<% if (lista && lista.length > 0) { %>
+  <% for (let i = 0; i < lista.length; i++) { %>
+    <article class="produto"
              data-name="<%= lista[i].nome %>"
-             data-categoria="<%= String(lista[i].categoria || '').toLowerCase() %>"
+             data-categoria="<%= filtroCategoria(lista[i].categoria) %>"
              data-preco="<%= Number(lista[i].preco).toFixed(2) %>"
              data-descricao="<%= lista[i].descricao || 'Produto fresco e saboroso.' %>"
-             data-estoque="<%= lista[i].qnt %>"
-             onclick="abrirProdutoDetalhe(event, this)"
-             role="button"> 
-          
-          <img src="<%= lista[i].produtoImagem != '' ? lista[i].produtoImagem : '/imagens-produtos/produto-sem-imagem.webp' %>" alt="<%= lista[i].nome %>">
-          <h3><%= lista[i].nome %></h3>
-          <p class="text-muted small mb-1"><%= lista[i].marca %></p>
-          <p>R$ <%= Number(lista[i].preco).toFixed(2).replace('.', ',') %></p>
+             data-estoque="<%= lista[i].qnt %>">
+      <div class="produto-foto">
+        <img src="<%= lista[i].produtoImagem != '' ? lista[i].produtoImagem : '/imagens-produtos/produto-sem-imagem.webp' %>"
+             alt="" loading="lazy">
+      </div>
+      <p class="produto-marca"><%= lista[i].marca %></p>
+      <h3><%= lista[i].nome %></h3>
+      <p class="preco">R$ <%= Number(lista[i].preco).toFixed(2).replace('.', ',') %></p>
 
-         <% if (Number(lista[i].qnt) <= 0) { %>
-  <span class="badge text-bg-secondary">Esgotado</span>
-<% } else { %>
-  <button type="button" class="btn btn-success w-100 mt-2 addCarrinho"
-          data-produto="<%= lista[i].id_produto %>">
-    <i class="fa-solid fa-cart-plus me-1"></i> Adicionar ao carrinho
-  </button>
-<% } %>
-
-          
-        </div>
-      <% } %>
+    <% if (Number(lista[i].qnt) <= 0) { %>
+      <span class="esgotado">Esgotado</span>
     <% } else { %>
-      <p class="text-muted">Nenhum produto disponível no momento.</p>
+      <button type="button" class="btn-adicionar addCarrinho"
+              data-produto="<%= lista[i].id_produto %>"
+              data-nome="<%= lista[i].nome %>"
+              aria-label="Adicionar <%= lista[i].nome %> ao carrinho">
+        Adicionar
+      </button>
     <% } %>
+    </article>
+  <% } %>
+<% } else { %>
+    <p class="sem-produtos">Nenhum produto disponível no momento.</p>
+<% } %>
   </div>
 
-
-
-
-  <div id="no-results" class="no-results" style="display: none;">
-    <p>Nenhum produto encontrado para sua busca.</p>
+  <div id="no-results" class="no-results" style="display: none;" role="status">
+    <p id="textoSemResultado">Nenhum produto encontrado para sua busca.</p>
   </div>
-</section> <hr>
+</section>
 
 <!-- Sobre -->
-<section id="sobre" class="sobre">
-  <h2>Sobre a Greengo</h2>
-  <div class="sobre-content">
-    <p>A Greengo é uma empresa dedicada a trazer produtos frescos e saudáveis diretamente da feira para sua casa.</p>
-    <p>Nosso compromisso é com a qualidade, frescor e sustentabilidade.</p>
-    
+<section id="sobre" class="sobre" aria-labelledby="tituloSobre">
+  <div class="secao">
+    <div class="sobre-intro">
+      <div>
+        <span class="rotulo">Quem somos</span>
+        <h2 id="tituloSobre">Sobre a Greengo</h2>
+        <p>A Greengo é uma empresa dedicada a trazer produtos frescos e saudáveis
+           diretamente da feira para sua casa.</p>
+        <p>Nosso compromisso é com a qualidade, frescor e sustentabilidade.</p>
+      </div>
+
+      <%# foto de colheita (img-site/colheita.jpg) %>
+      <figure class="sobre-foto">
+        <img src="/imagens-produtos/imagens/img-site/colheita.jpg"
+             alt="Cesta de vime com legumes e verduras recém-colhidos na horta">
+      </figure>
+    </div>
+
     <div class="valores-container">
       <div class="valor-card">
-        <h3><i class="fas fa-bullseye"></i> Missão</h3>
-        <p>Proporcionar acesso fácil e conveniente a produtos frescos e saudáveis, conectando produtores locais aos consumidores, promovendo uma alimentação de qualidade e sustentável.</p>
+        <span class="numero" aria-hidden="true">01</span>
+        <h3>Missão</h3>
+        <p>Proporcionar acesso fácil e conveniente a produtos frescos e saudáveis,
+           conectando produtores locais aos consumidores, promovendo uma
+           alimentação de qualidade e sustentável.</p>
       </div>
-      
+
       <div class="valor-card">
-        <h3><i class="fas fa-eye"></i> Visão</h3>
-        <p>Ser referência nacional em distribuição de produtos frescos, reconhecida pela excelência no atendimento, qualidade dos produtos e compromisso com a sustentabilidade.</p>
+        <span class="numero" aria-hidden="true">02</span>
+        <h3>Visão</h3>
+        <p>Ser referência nacional em distribuição de produtos frescos, reconhecida
+           pela excelência no atendimento, qualidade dos produtos e compromisso
+           com a sustentabilidade.</p>
       </div>
-      
+
       <div class="valor-card">
-        <h3><i class="fas fa-heart"></i> Valores</h3>
+        <span class="numero" aria-hidden="true">03</span>
+        <h3>Valores</h3>
         <ul>
           <li><strong>Qualidade:</strong> Produtos selecionados com rigor</li>
           <li><strong>Sustentabilidade:</strong> Respeito ao meio ambiente</li>
@@ -284,31 +329,42 @@
         </ul>
       </div>
     </div>
-    
+
     <div class="conceitos">
       <h3>Por que escolher a Greengo?</h3>
-      <ul>
-        <li>Produtos frescos diariamente</li>
-        <li>Entrega rápida e segura</li>
-        <li>Preços justos e acessíveis</li>
-        <li>Compromisso com sustentabilidade</li>
-        <li>Atendimento personalizado</li>
+      <ul class="lista-motivos">
+        <li><i class="fa-solid fa-seedling" aria-hidden="true"></i>
+            Produtos frescos diariamente</li>
+        <li><i class="fa-solid fa-truck-fast" aria-hidden="true"></i>
+            Entrega rápida e segura</li>
+        <li><i class="fa-solid fa-tags" aria-hidden="true"></i>
+            Preços justos e acessíveis</li>
+        <li><i class="fa-solid fa-leaf" aria-hidden="true"></i>
+            Compromisso com sustentabilidade</li>
+        <li><i class="fa-solid fa-comments" aria-hidden="true"></i>
+            Atendimento personalizado</li>
       </ul>
     </div>
   </div>
 </section>
 
+</main>
+
 <!-- Modal Bootstrap: Carrinho / Delivery -->
-<div class="modal fade" id="modalCarrinho" tabindex="-1" aria-labelledby="modalCarrinhoLabel" aria-hidden="true">
+<div class="modal fade" id="modalCarrinho" tabindex="-1"
+     aria-labelledby="modalCarrinhoLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-success text-white">
-        <h5 class="modal-title" id="modalCarrinhoLabel">Carrinho</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        <h2 class="modal-title" id="modalCarrinhoLabel">Carrinho</h2>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
       <div class="modal-body">
         <div id="modalCarrinhoCorpo">Carrinho vazio!</div>
-        <div class="alert alert-success mt-3 mb-0" id="valorTotalPedido">Valor total do pedido: R$ 0.00</div>
+        <div class="alert alert-success mt-3 mb-0" id="valorTotalPedido">
+          Valor total do pedido: R$ 0.00
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
@@ -318,7 +374,169 @@
   </div>
 </div>
 
-<!-- Modal Bootstrap: Produto Detalhe -->
+<% if (!clienteSessao) { %>
+<!-- Modal Bootstrap: Login / Criar Conta (só aparece para quem não está logado) -->
+<div class="modal fade" id="modalConta" tabindex="-1"
+     aria-labelledby="modalContaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content shadow">
+      <div class="modal-header border-0">
+        <h2 class="modal-title text-success" id="modalContaLabel">
+          <i class="bi bi-person-circle me-1" aria-hidden="true"></i>
+          <span id="tituloConta">Área do Cliente</span>
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+
+      <div class="modal-body pt-0">
+        <ul class="nav nav-pills nav-fill mb-4" id="abasConta" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active rounded-pill" id="abaEntrar"
+                    data-bs-toggle="tab" data-bs-target="#entrar" type="button" role="tab">
+              <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Entrar
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-pill" id="abaCriar"
+                    data-bs-toggle="tab" data-bs-target="#criar" type="button" role="tab">
+              <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Criar conta
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- LOGIN -->
+          <div class="tab-pane fade show active" id="entrar" role="tabpanel">
+            <form id="formLogin" novalidate>
+              <div class="row g-3">
+                <div class="col-12">
+                  <h3 class="h6 text-success fw-bold mb-0">Acesse sua conta</h3>
+                </div>
+                <div class="col-12">
+                  <label for="loginEmail" class="form-label">E-mail *</label>
+                  <input type="email" class="form-control" id="loginEmail"
+                         placeholder="seuemail@exemplo.com" maxlength="150"
+                         autocomplete="email" required>
+                  <div class="invalid-feedback">Informe um e-mail válido.</div>
+                </div>
+                <div class="col-12">
+                  <label for="loginSenha" class="form-label">Senha *</label>
+                  <div class="input-group has-validation">
+                    <input type="password" class="form-control" id="loginSenha"
+                           placeholder="Digite sua senha" maxlength="255"
+                           autocomplete="current-password" required>
+                    <button type="button" class="btn btn-outline-secondary"
+                            id="btnVerSenha" aria-label="Mostrar senha">
+                      <i class="bi bi-eye" id="iconeVerSenha" aria-hidden="true"></i>
+                    </button>
+                    <div class="invalid-feedback">Informe sua senha.</div>
+                  </div>
+                </div>
+                <div class="col-12 d-flex justify-content-between align-items-center">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="loginLembrar">
+                    <label class="form-check-label" for="loginLembrar">Lembrar de mim</label>
+                  </div>
+                  <a href="/esqueci-senha" class="small text-success">Esqueci minha senha</a>
+                </div>
+              </div>
+
+              <div class="alert alert-danger d-none mt-3 mb-0" id="erroLogin" role="alert"></div>
+
+              <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-light border rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success rounded-pill px-4" id="btnEntrar">
+                  <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                  <span id="textoBtnEntrar">Entrar</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- CRIAR CONTA -->
+          <div class="tab-pane fade" id="criar" role="tabpanel">
+            <form id="formCriarConta" novalidate>
+              <div class="row g-3">
+                <div class="col-12">
+                  <h3 class="h6 text-success fw-bold mb-0">Dados pessoais</h3>
+                </div>
+                <div class="col-12">
+                  <label for="cadNome" class="form-label">Nome completo *</label>
+                  <input type="text" class="form-control" id="cadNome"
+                         placeholder="Digite o nome completo" maxlength="150"
+                         minlength="3" required>
+                  <div class="invalid-feedback">Digite somente letras e pelo menos 3 caracteres.</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="cadCpf" class="form-label">CPF *</label>
+                  <input type="text" class="form-control" id="cadCpf"
+                         placeholder="000.000.000-00" maxlength="14" required>
+                  <div class="invalid-feedback">Informe um CPF válido.</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="cadNascimento" class="form-label">Data de nascimento *</label>
+                  <input type="date" class="form-control" id="cadNascimento"
+                         min="1920-01-01" required>
+                  <div class="invalid-feedback">Informe uma data entre 1920 e hoje.</div>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6 text-success fw-bold mb-0 mt-2">Contato</h3>
+                </div>
+                <div class="col-md-6">
+                  <label for="cadEmail" class="form-label">E-mail *</label>
+                  <input type="email" class="form-control" id="cadEmail"
+                         placeholder="email@exemplo.com" maxlength="150" required>
+                  <div class="invalid-feedback">Informe um e-mail válido.</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="cadTelefone" class="form-label">Telefone *</label>
+                  <input type="text" class="form-control" id="cadTelefone"
+                         placeholder="(18) 99999-9999" maxlength="15" required>
+                  <div class="invalid-feedback">Informe o telefone completo.</div>
+                </div>
+
+                <div class="col-12">
+                  <h3 class="h6 text-success fw-bold mb-0 mt-2">Acesso</h3>
+                </div>
+                <div class="col-md-6">
+                  <label for="cadSenha" class="form-label">Senha *</label>
+                  <input type="password" class="form-control" id="cadSenha"
+                         placeholder="Mínimo de 6 caracteres" maxlength="255"
+                         minlength="6" autocomplete="new-password" required>
+                  <div class="invalid-feedback">A senha deve ter pelo menos 6 caracteres.</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="cadConfirmaSenha" class="form-label">Confirmar senha *</label>
+                  <input type="password" class="form-control" id="cadConfirmaSenha"
+                         placeholder="Repita a senha" maxlength="255"
+                         autocomplete="new-password" required>
+                  <div class="invalid-feedback">As senhas precisam ser iguais.</div>
+                </div>
+              </div>
+
+              <div class="alert alert-danger d-none mt-3 mb-0" id="erroCadastro" role="alert"></div>
+              <div class="alert alert-success d-none mt-3 mb-0" id="sucessoCadastro" role="status"></div>
+
+              <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-light border rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success rounded-pill px-4" id="btnCadastrar">
+                  <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                  <span id="textoBtnCadastrar">Cadastrar</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<!-- Modal Bootstrap: Produto Detalhe (COMENTADO, como antes) -->
 <!-- <div class="modal fade" id="modalProduto" tabindex="-1" aria-labelledby="modalProdutoLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
@@ -343,156 +561,12 @@
                   <span id="mensagem" class="badge text-bg-secondary">Disponivel</span>
             </div>
                 <button type="button" id="produtoDetalheAdicionar" class="btn btn-success w-100">Adicionar ao carrinho</button>
-
           </div>
         </div>
       </div>
     </div>
   </div>
 </div> -->
-
-<% if (!clienteSessao) { %>
-<!-- Modal Bootstrap: Login / Criar Conta (só aparece para quem não está logado) -->
-<div class="modal fade" id="modalConta" tabindex="-1" aria-labelledby="modalContaLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-    <div class="modal-content shadow">
-      <div class="modal-header border-0">
-        <h5 class="modal-title text-success fw-bold" id="modalContaLabel">
-          <i class="bi bi-person-circle me-1"></i>
-          <span id="tituloConta">Área do Cliente</span>
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-      </div>
-
-      <div class="modal-body pt-0">
-        <ul class="nav nav-pills nav-fill mb-4" id="abasConta" role="tablist">
-          <li class="nav-item" role="presentation">
-            <button class="nav-link active rounded-pill" id="abaEntrar" data-bs-toggle="tab" data-bs-target="#entrar" type="button" role="tab">
-              <i class="bi bi-box-arrow-in-right me-1"></i>Entrar
-            </button>
-          </li>
-          <li class="nav-item" role="presentation">
-            <button class="nav-link rounded-pill" id="abaCriar" data-bs-toggle="tab" data-bs-target="#criar" type="button" role="tab">
-              <i class="bi bi-person-plus me-1"></i>Criar conta
-            </button>
-          </li>
-        </ul>
-
-        <div class="tab-content">
-          <!-- LOGIN -->
-          <div class="tab-pane fade show active" id="entrar" role="tabpanel">
-            <form id="formLogin" novalidate>
-              <div class="row g-3">
-                <div class="col-12">
-                  <h6 class="text-success fw-bold mb-0">Acesse sua conta</h6>
-                </div>
-                <div class="col-12">
-                  <label for="loginEmail" class="form-label">E-mail *</label>
-                  <input type="email" class="form-control" id="loginEmail" placeholder="seuemail@exemplo.com" maxlength="150" autocomplete="email" required>
-                  <div class="invalid-feedback">Informe um e-mail válido.</div>
-                </div>
-                <div class="col-12">
-                  <label for="loginSenha" class="form-label">Senha *</label>
-                  <div class="input-group has-validation">
-                    <input type="password" class="form-control" id="loginSenha" placeholder="Digite sua senha" maxlength="255" autocomplete="current-password" required>
-                    <button type="button" class="btn btn-outline-secondary" id="btnVerSenha" aria-label="Mostrar senha">
-                      <i class="bi bi-eye" id="iconeVerSenha"></i>
-                    </button>
-                    <div class="invalid-feedback">Informe sua senha.</div>
-                  </div>
-                </div>
-                <div class="col-12 d-flex justify-content-between align-items-center">
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="loginLembrar">
-                    <label class="form-check-label" for="loginLembrar">Lembrar de mim</label>
-                  </div>
-                  <a href="/esqueci-senha" class="small text-success text-decoration-none">Esqueci minha senha</a>
-                </div>
-              </div>
-
-              <div class="alert alert-danger d-none mt-3 mb-0" id="erroLogin"></div>
-
-              <div class="d-flex justify-content-end gap-2 mt-4">
-                <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-success rounded-pill px-4" id="btnEntrar">
-                  <i class="bi bi-check-circle me-1"></i>
-                  <span id="textoBtnEntrar">Entrar</span>
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- CRIAR CONTA -->
-          <div class="tab-pane fade" id="criar" role="tabpanel">
-            <form id="formCriarConta" novalidate>
-              <div class="row g-3">
-                <div class="col-12">
-                  <h6 class="text-success fw-bold mb-0">Dados pessoais</h6>
-                </div>
-                <div class="col-12">
-                  <label for="cadNome" class="form-label">Nome completo *</label>
-                  <input type="text" class="form-control" id="cadNome" placeholder="Digite o nome completo" maxlength="150" minlength="3" required>
-                  <div class="invalid-feedback">Digite somente letras e pelo menos 3 caracteres.</div>
-                </div>
-                <div class="col-md-6">
-                  <label for="cadCpf" class="form-label">CPF *</label>
-                  <input type="text" class="form-control" id="cadCpf" placeholder="000.000.000-00" maxlength="14" required>
-                  <div class="invalid-feedback">Informe um CPF válido.</div>
-                </div>
-                <div class="col-md-6">
-                  <label for="cadNascimento" class="form-label">Data de nascimento *</label>
-                  <input type="date" class="form-control" id="cadNascimento" min="1920-01-01" required>
-                  <div class="invalid-feedback">Informe uma data entre 1920 e hoje.</div>
-                </div>
-
-                <div class="col-12">
-                  <h6 class="text-success fw-bold mb-0 mt-2">Contato</h6>
-                </div>
-                <div class="col-md-6">
-                  <label for="cadEmail" class="form-label">E-mail *</label>
-                  <input type="email" class="form-control" id="cadEmail" placeholder="email@exemplo.com" maxlength="150" required>
-                  <div class="invalid-feedback">Informe um e-mail válido.</div>
-                </div>
-                <div class="col-md-6">
-                  <label for="cadTelefone" class="form-label">Telefone *</label>
-                  <input type="text" class="form-control" id="cadTelefone" placeholder="(18) 99999-9999" maxlength="15" required>
-                  <div class="invalid-feedback">Informe o telefone completo.</div>
-                </div>
-
-                <div class="col-12">
-                  <h6 class="text-success fw-bold mb-0 mt-2">Acesso</h6>
-                </div>
-                <div class="col-md-6">
-                  <label for="cadSenha" class="form-label">Senha *</label>
-                  <input type="password" class="form-control" id="cadSenha" placeholder="Mínimo de 6 caracteres" maxlength="255" minlength="6" autocomplete="new-password" required>
-                  <div class="invalid-feedback">A senha deve ter pelo menos 6 caracteres.</div>
-                </div>
-                <div class="col-md-6">
-                  <label for="cadConfirmaSenha" class="form-label">Confirmar senha *</label>
-                  <input type="password" class="form-control" id="cadConfirmaSenha" placeholder="Repita a senha" maxlength="255" autocomplete="new-password" required>
-                  <div class="invalid-feedback">As senhas precisam ser iguais.</div>
-                </div>
-              </div>
-
-              <div class="alert alert-danger d-none mt-3 mb-0" id="erroCadastro"></div>
-              <div class="alert alert-success d-none mt-3 mb-0" id="sucessoCadastro"></div>
-
-              <div class="d-flex justify-content-end gap-2 mt-4">
-                <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-success rounded-pill px-4" id="btnCadastrar">
-                  <i class="bi bi-check-circle me-1"></i>
-                  <span id="textoBtnCadastrar">Cadastrar</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-<% } %>
-
 
 <!-- SEÇÃO DICAS COMENTADA PARA AJUSTE POSTERIOR
 <section id="dicas" class="container my-5">
@@ -505,37 +579,80 @@
 -->
 
 <!-- Rodapé -->
-<footer>
-  <div class="footer-content">
-    <div class="footer-section">
-      <h3>Green Go S/A</h3>
+<footer class="rodape">
+  <div class="rodape-grade">
+    <div>
+      <p class="rodape-marca">GreenGo</p>
+      <h2 class="visually-hidden">Green Go S/A</h2>
       <p>Hortifruti digital com produtos frescos, atendimento prático e compra facilitada.</p>
       <p>CNPJ nº 00.776.574/1975-10</p>
     </div>
 
-    <div class="footer-section">
+    <nav aria-label="Links do rodapé">
+      <h3>Navegue</h3>
+      <ul>
+        <li><a href="#inicio">Início</a></li>
+        <li><a href="#ofertas">Ofertas</a></li>
+        <li><a href="#produtos">Produtos</a></li>
+        <li><a href="#sobre">Sobre a Greengo</a></li>
+        <li><a href="/login">Área do funcionário</a></li>
+      </ul>
+    </nav>
+
+    <div>
       <h3>Nossos Canais de Atendimento</h3>
-      <p><i class="fas fa-envelope"></i> contato@greengo.com.br</p>
-      <p><i class="fas fa-phone"></i> (18) 99999-9999</p>
-      <p><i class="fas fa-clock"></i> Segunda a Sexta: 8h às 18h</p>
+      <ul>
+        <li>
+          <i class="fas fa-envelope" aria-hidden="true"></i>
+          <a href="mailto:contato@greengo.com.br">contato@greengo.com.br</a>
+        </li>
+        <li>
+          <i class="fas fa-phone" aria-hidden="true"></i>
+          <a href="tel:+5518999999999">(18) 99999-9999</a>
+        </li>
+        <li>
+          <i class="fas fa-clock" aria-hidden="true"></i>
+          Segunda a Sexta: 8h às 18h
+        </li>
+      </ul>
     </div>
 
-    <div class="footer-section footer-map">
+    <div>
       <h3>Localização</h3>
-      <p><i class="fas fa-map-location-dot"></i> Rua das Frutas, 123 - Presidente Prudente
-      CEP 00000-023.</p>
-      <iframe title="Mapa Unoeste Campus 1" src="https://www.google.com/maps?q=Unoeste%20Campus%201%20Presidente%20Prudente&output=embed" loading="lazy"></iframe>
+      <address>
+        <i class="fas fa-map-location-dot" aria-hidden="true"></i>
+        Rua das Frutas, 123 - Presidente Prudente, CEP 00000-023.
+      </address>
+      <iframe title="Mapa com a localização da GreenGo em Presidente Prudente"
+              src="https://www.google.com/maps?q=Unoeste%20Campus%201%20Presidente%20Prudente&output=embed"
+              loading="lazy"></iframe>
+      <a href="https://www.google.com/maps?q=Unoeste%20Campus%201%20Presidente%20Prudente"
+         target="_blank" rel="noopener">
+        Abrir no Google Maps<span class="visually-hidden"> (abre em nova aba)</span>
+      </a>
     </div>
   </div>
 
-  <div class="footer-bottom">
-    <p class="mb-2">&copy; 2026 Green Go S/A. Todos os direitos reservados.</p>
-    <div class="footer-links-greengo">
-      <a href="/">Início</a>
-      <a href="/login">Área do funcionário</a>
-    </div>
+  <div class="rodape-base">
+    <p>&copy; 2026 Green Go S/A. Todos os direitos reservados.</p>
+    <a href="#inicio">Voltar ao topo <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
   </div>
 </footer>
+
+<!-- Aviso "adicionado ao carrinho" (lido pelo leitor de tela) -->
+<div class="toast-container position-fixed bottom-0 start-0 p-3">
+  <div id="toastCarrinho" class="toast toast-carrinho align-items-center border-0"
+       role="status" aria-live="polite" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">
+        <i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i>
+        <span id="textoToastCarrinho">Produto adicionado ao carrinho</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto"
+              data-bs-dismiss="toast" aria-label="Fechar aviso"></button>
+    </div>
+  </div>
+</div>
 
 <!-- ÍCONE DE LIBRAS -->
 <div vw class="enabled">
@@ -544,8 +661,6 @@
     <div class="vw-plugin-top-wrapper"></div>
   </div>
 </div>
-
-
 
 <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
 <script>new window.VLibras.Widget('https://vlibras.gov.br/app');</script>
