@@ -212,7 +212,7 @@ class itens_promocao {
             pr.descricao,
             pr.preco,
             pr.prd_imagem,
-            c.descricao AS categoria,
+            c.nome AS categoria,
             m.nome AS marca
         FROM tb_promocao p
         INNER JOIN tb_item_promocao i ON i.id_promocao = p.id_promocao

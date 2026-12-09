@@ -212,7 +212,7 @@ async vitrine() {
             p.preco,
             p.prd_imagem,
             p.qnt,
-            c.descricao AS categoria,
+            c.nome AS categoria,
             m.nome AS marca
 
         FROM tb_produto p

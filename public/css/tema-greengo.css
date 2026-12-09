@@ -1,0 +1,133 @@
+/* =====================================================
+   TEMA GREENGO - cores, fontes e acessibilidade
+   Incluído em TODAS as telas, logo depois do Bootstrap.
+
+   Paleta "Empório" (a mesma da loja):
+     #0e3b2e esmeralda ............ 12,0:1 sobre branco
+     #0a2c22 esmeralda escuro ..... 14,6:1 (hover)
+     #c62828 vermelho .............  5,6:1
+     #575c61 cinza de texto .......  6,8:1
+   Fontes: Manrope (texto) e DM Serif Display (títulos
+   grandes, h1 e h2).
+
+   Segue a WCAG 2.1 nível AA (norma internacional de
+   acessibilidade na web):
+   - texto com contraste mínimo de 4,5:1 com o fundo
+   - foco do teclado sempre visível
+   - respeita quem pediu "reduzir movimento" no sistema
+   ===================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap");
+
+:root {
+    --gg-verde: #0e3b2e;
+    --gg-verde-escuro: #0a2c22;
+    --gg-verde-claro: #e6efe9;
+    --gg-vermelho: #c62828;
+    --gg-cinza-texto: #575c61;
+
+    /* o "success" do Bootstrap passa a ser o esmeralda
+       (vale para text-success, bg-success, text-bg-success,
+       border-success e alert-success) */
+    --bs-success: #0e3b2e;
+    --bs-success-rgb: 14, 59, 46;
+    --bs-success-text-emphasis: #0a2c22;
+    --bs-success-bg-subtle: #e6efe9;
+    --bs-success-border-subtle: #b7cdbf;
+
+    /* texto secundário do Bootstrap (text-muted) mais escuro */
+    --bs-secondary-color: #575c61;
+
+    /* fontes */
+    --gg-fonte-texto: "Manrope", system-ui, -apple-system,
+                      "Segoe UI", Roboto, Arial, sans-serif;
+    --gg-fonte-titulo: "DM Serif Display", Georgia,
+                       "Times New Roman", serif;
+    --bs-body-font-family: var(--gg-fonte-texto);
+}
+
+body {
+    font-family: var(--gg-fonte-texto);
+}
+
+/* títulos grandes das telas com a fonte serifada */
+h1,
+h2,
+.h1,
+.h2 {
+    font-family: var(--gg-fonte-titulo);
+    font-weight: 400;
+}
+
+/* ---------- Botões verdes do Bootstrap ---------- */
+.btn-success {
+    --bs-btn-bg: #0e3b2e;
+    --bs-btn-border-color: #0e3b2e;
+    --bs-btn-hover-bg: #0a2c22;
+    --bs-btn-hover-border-color: #0a2c22;
+    --bs-btn-active-bg: #071f18;
+    --bs-btn-active-border-color: #071f18;
+    --bs-btn-disabled-bg: #0e3b2e;
+    --bs-btn-disabled-border-color: #0e3b2e;
+    --bs-btn-focus-shadow-rgb: 14, 59, 46;
+}
+
+.btn-outline-success {
+    --bs-btn-color: #0e3b2e;
+    --bs-btn-border-color: #0e3b2e;
+    --bs-btn-hover-bg: #0e3b2e;
+    --bs-btn-hover-border-color: #0e3b2e;
+    --bs-btn-active-bg: #0a2c22;
+    --bs-btn-active-border-color: #0a2c22;
+    --bs-btn-disabled-color: #0e3b2e;
+    --bs-btn-disabled-border-color: #0e3b2e;
+    --bs-btn-focus-shadow-rgb: 14, 59, 46;
+}
+
+.text-muted {
+    color: #575c61 !important;
+}
+
+/* ---------- Foco do teclado (WCAG 2.4.7) ----------
+   Aparece só quando a pessoa navega pelo teclado (Tab),
+   não no clique do mouse. Contorno em 2 cores (amarelo e
+   preto) para aparecer em fundo claro e em fundo escuro. */
+:focus-visible {
+    outline: 3px solid #ffdd00 !important;
+    outline-offset: 0 !important;
+    box-shadow: 0 0 0 6px #0b0c0c !important;
+}
+
+/* ---------- Link "Pular para os produtos" ----------
+   Fica escondido e aparece no topo quando recebe o foco. */
+.pular-conteudo {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 2000;
+    background: #0a2c22;
+    color: #ffffff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.pular-conteudo:focus {
+    top: 12px;
+    color: #ffffff;
+}
+
+/* ---------- Menos movimento (WCAG 2.3.3) ----------
+   Para quem ativou "reduzir movimento" no sistema:
+   tira animações, transições e rolagem suave. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

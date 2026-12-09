@@ -1,1 +1,6 @@
 node_modules
+
+# fotos usadas só para trocar as imagens no banco
+# (backup e padronizadas ficam só no computador de quem rodou)
+db/fotos-backup/
+db/fotos-padronizadas/

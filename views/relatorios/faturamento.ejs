@@ -53,7 +53,7 @@
     <div class="card card-soft card-total h-100">
       <div class="card-body">
         <div class="text-muted small">Pedidos</div>
-        <div class="valor"><%= linhas.length %></div>
+        <div class="valor"><%= lista.length %></div>
       </div>
     </div>
   </div>
@@ -90,24 +90,24 @@
           </tr>
         </thead>
         <tbody>
-          <% if (linhas.length == 0) { %>
+          <% if (lista.length == 0) { %>
             <tr>
               <td colspan="5" class="text-center text-muted py-4">
                 Nenhum pedido no período.
               </td>
             </tr>
           <% } %>
-          <% linhas.forEach(function (l) { %>
+          <% for (let i = 0; i < lista.length; i++) { %>
             <tr>
-              <td><%= l.id_pedido %></td>
-              <td class="text-nowrap"><%= l.data %></td>
-              <td><%= l.cliente %></td>
-              <td class="text-end"><%= l.itens %></td>
-              <td class="text-end"><%= moeda(l.valor) %></td>
+              <td><%= lista[i].pedidoId %></td>
+              <td class="text-nowrap"><%= lista[i].data %></td>
+              <td><%= lista[i].cliente %></td>
+              <td class="text-end"><%= lista[i].itens %></td>
+              <td class="text-end"><%= moeda(lista[i].valor) %></td>
             </tr>
-          <% }) %>
+          <% } %>
         </tbody>
-        <% if (linhas.length > 0) { %>
+        <% if (lista.length > 0) { %>
           <tfoot>
             <tr>
               <td colspan="3">Total do período</td>

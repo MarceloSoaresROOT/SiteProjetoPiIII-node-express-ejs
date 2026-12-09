@@ -45,6 +45,8 @@ app.use("/perfil", autenticarCliente, require("./routes/pessoaRoute"));
 // Rotas da Gestão: só para funcionário logado
 app.use("/clientes", autenticar,
     require("./routes/clientesRoute"));
+app.use("/funcionarios", autenticar,
+    require("./routes/funcionariosRoute"));
 app.use("/fornecedores", autenticar,
     require("./routes/pessoaJuridicaRoute"));
 app.use("/produtos",

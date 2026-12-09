@@ -5,7 +5,12 @@ const router = express.Router();
 
 let controller = new categoriasController();
 
-// rota cadastro de clientes
-router.get('/', controller.ListarCategoria);
+// listagem de categorias
+router.get('/', controller.listarView);
+
+// cadastrar, alterar e excluir (chamadas pelo fetch)
+router.post('/cadastrar', controller.cadastrar);
+router.post('/alterar', controller.alterar);
+router.post('/excluir', controller.excluir);
 
 module.exports = router;

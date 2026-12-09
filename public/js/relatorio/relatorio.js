@@ -1,18 +1,19 @@
-// Relatórios: validação dos filtros e botão Imprimir
-// (os filtros são enviados pela URL, com method GET)
+// Relatórios: botão Imprimir e validação dos filtros
+// (os filtros vão pela URL: o formulário usa method GET)
 
 document.addEventListener("DOMContentLoaded", function () {
 
     // ---------- Imprimir / salvar em PDF ----------
     let btnImprimir = document.getElementById("btnImprimir");
-    if (btnImprimir) {
+    if (btnImprimir != null) {
         btnImprimir.addEventListener("click", function () {
             window.print();
         });
     }
 
+    // a página inicial dos relatórios não tem filtros
     let form = document.getElementById("formFiltros");
-    if (!form) {
+    if (form == null) {
         return;
     }
 
@@ -20,15 +21,20 @@ document.addEventListener("DOMContentLoaded", function () {
     let fim = document.getElementById("fim");
     let min = document.getElementById("min");
     let max = document.getElementById("max");
-    let dias = document.getElementById("dias");
 
-    function marcar(campo, valido) {
-        campo.classList.toggle("is-invalid", !valido);
-        return valido;
+    // marca o campo em vermelho (ou tira o vermelho)
+    function marcarCampo(campo, valido) {
+        if (valido) {
+            campo.classList.remove("is-invalid");
+        }
+        else {
+            campo.classList.add("is-invalid");
+        }
     }
 
-    // o fim não pode ser antes do início
-    if (inicio && fim) {
+    // o calendário da data final não deixa escolher
+    // dia antes da data inicial
+    if (inicio != null && fim != null) {
         fim.min = inicio.value;
         inicio.addEventListener("change", function () {
             fim.min = inicio.value;
@@ -39,38 +45,39 @@ document.addEventListener("DOMContentLoaded", function () {
 
         let ok = true;
 
-        // datas: data final igual ou depois da inicial
-        if (inicio && fim) {
-            ok = marcar(fim, inicio.value == ""
-                        || fim.value == ""
-                        || fim.value >= inicio.value) && ok;
+        // datas: a final tem que ser igual ou depois da inicial
+        if (inicio != null && fim != null) {
+            let datasOk = inicio.value == "" || fim.value == "" ||
+                fim.value >= inicio.value;
+            marcarCampo(fim, datasOk);
+            if (!datasOk) {
+                ok = false;
+            }
         }
 
-        // prejuízo: máximo maior ou igual ao mínimo
-        if (min && max && min.value != "" && max.value != "") {
-            ok = marcar(max, Number(max.value)
-                        >= Number(min.value)) && ok;
-        } else if (max) {
-            marcar(max, true);
+        // prejuízo: o máximo tem que ser maior ou igual ao mínimo
+        if (min != null && max != null) {
+            let valoresOk = true;
+            if (min.value != "" && max.value != "") {
+                valoresOk = Number(max.value) >= Number(min.value);
+            }
+            marcarCampo(max, valoresOk);
+            if (!valoresOk) {
+                ok = false;
+            }
         }
 
-        // dias: de 0 a 365
-        if (dias) {
-            let d = Number(dias.value);
-            ok = marcar(dias, dias.value == ""
-                        || (Number.isInteger(d)
-                            && d >= 0 && d <= 365)) && ok;
-        }
-
+        // algum filtro errado: não envia
         if (!ok) {
             evento.preventDefault();
         }
     });
 
-    // tira o vermelho quando o usuário corrige
-    form.querySelectorAll("input").forEach(function (campo) {
-        campo.addEventListener("input", function () {
-            campo.classList.remove("is-invalid");
+    // tira o vermelho quando o usuário corrige o campo
+    let campos = form.querySelectorAll("input");
+    for (let i = 0; i < campos.length; i++) {
+        campos[i].addEventListener("input", function () {
+            this.classList.remove("is-invalid");
         });
-    });
+    }
 });
