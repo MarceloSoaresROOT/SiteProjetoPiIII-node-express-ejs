@@ -58,6 +58,12 @@ class loginController {
             res.redirect("/login");
         });
     }
+        logoutCliente(req, res) {
+        req.session.destroy(function () {
+            res.redirect("/");
+        });
+    }
+    
 
     // POST /cliente/login  (modal da loja, responde JSON {ok, msg})
     async loginCliente(req, res) {

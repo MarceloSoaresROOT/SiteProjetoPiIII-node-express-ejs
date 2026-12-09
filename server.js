@@ -64,6 +64,7 @@ app.use("/descartes", autenticar,
 app.use("/relatorios", autenticar,
     require("./routes/relatorioRoute"));
 app.use('/contas-receber', autenticar, require("./routes/contasReceberRoute"));
+app.use("/devolucoes", autenticarCliente, require("./routes/devolucaoRoute"));
 require("./jobs/expirarPedidos").iniciar();
 
 

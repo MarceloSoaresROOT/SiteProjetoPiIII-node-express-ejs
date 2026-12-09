@@ -77,23 +77,30 @@
                 <th>Data</th>
                 <th>Status</th>
                 <th class="text-end">Total</th>
-                <th class="text-end">Detalhes</th>
+                <th class="text-end">Ações</th>
               </tr>
             </thead>
             <tbody>
               <% pedidos.forEach(function (p) {
                    var statusTexto = p.status || 'Pendente';
                    var statusClasse = statusClasses[String(statusTexto).toLowerCase()] || 'text-bg-secondary';
+                   // pedido concluído: pode pedir devolução
+                   var concluido = ['entregue', 'pago', 'concluído'].includes(String(statusTexto).toLowerCase());
               %>
                 <tr>
                   <td class="fw-semibold">#<%= p.id_pedido %></td>
                   <td><%= new Date(p.data_pedido).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) %></td>
                   <td><span class="badge <%= statusClasse %>"><%= statusTexto %></span></td>
                   <td class="text-end fw-semibold"><%= moeda(p.valor_total) %></td>
-                  <td class="text-end">
+                  <td class="text-end text-nowrap">
                     <a href="/pedidos/<%= p.id_pedido %>" class="btn btn-sm btn-outline-success">
                       <i class="bi bi-eye me-1"></i>Ver itens
                     </a>
+                    <% if (concluido) { %>
+                      <a href="/devolucoes/<%= p.id_pedido %>" class="btn btn-sm btn-outline-danger ms-1">
+                        <i class="bi bi-arrow-return-left me-1"></i>Devolução
+                      </a>
+                    <% } %>
                   </td>
                 </tr>
               <% }); %>

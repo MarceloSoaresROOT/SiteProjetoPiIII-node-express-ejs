@@ -1,7 +1,7 @@
 const PessoaFisicaModel = require("../models/PessoaFisicaModel");
 const PessoaModel = require("../models/PessoaModel");
 const EnderecoModel = require("../models/EnderecoModel");
-// const DevolucaoModel = require("../models/DevolucaoModel");
+const DevolucaoModel = require("../models/DevolucaoModel");
 
 
 class pessoaController {
@@ -92,7 +92,7 @@ class pessoaController {
             let enderecos = await new EnderecoModel().listarPorPessoa(idPessoa);
 
             // aba 3: devoluções
-            // let devolucoes = await new DevolucaoModel().listarPorPessoa(idPessoa);
+            let devolucoes = await new DevolucaoModel().listarPorPessoa(idPessoa);
 
             // objetos simples, com as datas já formatadas, para o EJS só exibir
             let perfil = {
@@ -106,24 +106,24 @@ class pessoaController {
                     : ""
             };
 
-            // let listaDevolucoes = [];
-            // for (let i = 0; i < devolucoes.length; i++) {
-            //     listaDevolucoes.push({
-            //         id_devolucao: devolucoes[i].id_devolucao,
-            //         id_pedido: devolucoes[i].id_pedido,
-            //         data: devolucoes[i].data_devolucao
-            //             ? new Date(devolucoes[i].data_devolucao).toLocaleString("pt-BR")
-            //             : "",
-            //         motivo: devolucoes[i].motivo || "",
-            //         status: devolucoes[i].status,
-            //         itens: devolucoes[i].itens
-            //     });
-            // }
+            let listaDevolucoes = [];
+            for (let i = 0; i < devolucoes.length; i++) {
+                listaDevolucoes.push({
+                    id_devolucao: devolucoes[i].id_devolucao,
+                    id_pedido: devolucoes[i].id_pedido,
+                    data: devolucoes[i].data_devolucao
+                        ? new Date(devolucoes[i].data_devolucao).toLocaleString("pt-BR")
+                        : "",
+                    motivo: devolucoes[i].motivo || "",
+                    status: devolucoes[i].status,
+                    itens: devolucoes[i].itens
+                });
+            }
 
             res.render("perfil/perfil", {
                 perfil: perfil,
                 enderecos: enderecos,
-                // devolucoes: listaDevolucoes
+                devolucoes: listaDevolucoes
             });
         } catch (erro) {
             console.log(erro);

@@ -59,12 +59,15 @@
               </button>
               <button class="nav-link rounded-3 text-start d-flex align-items-center gap-3 px-3 py-3" id="abaDevolucoes" data-bs-toggle="pill" data-bs-target="#devolucoes" type="button" role="tab">
                 <i class="bi bi-arrow-return-left fs-5"></i>Devoluções
+                <% if (devolucoes && devolucoes.length > 0) { %>
+                  <span class="badge rounded-pill bg-secondary ms-auto"><%= devolucoes.length %></span>
+                <% } %>
               </button>
             </div>
 
             <hr class="my-3">
 
-            <a href="/cliente/logout" class="btn btn-outline-danger rounded-pill w-100">
+            <a href="/logout/Cliente" class="btn btn-outline-danger rounded-pill w-100">
               <i class="bi bi-box-arrow-right me-1"></i>Sair
             </a>
           </div>
@@ -182,13 +185,74 @@
             </div>
           </div>
 
-          <!-- DEVOLUÇÕES (conteúdo fica para depois) -->
+          <!-- DEVOLUÇÕES -->
           <div class="tab-pane fade" id="devolucoes" role="tabpanel">
             <div class="card border-0 shadow-sm">
               <div class="card-body p-4">
-                <h5 class="text-success fw-bold mb-0">
+                <h5 class="text-success fw-bold mb-4">
                   <i class="bi bi-arrow-return-left me-2"></i>Devoluções
                 </h5>
+
+                <% if (!devolucoes || devolucoes.length == 0) { %>
+                  <div class="text-center py-4">
+                    <i class="bi bi-arrow-return-left text-success opacity-50" style="font-size:3rem;"></i>
+                    <h6 class="fw-bold mt-2">Nenhuma devolução</h6>
+                    <p class="text-secondary mb-0">Quando você solicitar uma devolução, ela aparecerá aqui.</p>
+                  </div>
+                <% } %>
+
+                <div class="d-flex flex-column gap-3">
+                  <% (devolucoes || []).forEach(function (d) {
+                       let st = String(d.status || '').toLowerCase();
+                       let corStatus = 'warning';
+                       if (st.indexOf('aprov') >= 0 || st.indexOf('conclu') >= 0 || st.indexOf('reembols') >= 0) {
+                         corStatus = 'success';
+                       } else if (st.indexOf('recus') >= 0 || st.indexOf('neg') >= 0 || st.indexOf('cancel') >= 0) {
+                         corStatus = 'danger';
+                       }
+                  %>
+                    <div class="border rounded-3 p-3">
+                      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                          <div class="fw-semibold">
+                            Devolução #<%= d.id_devolucao %>
+                            <span class="text-secondary fw-normal">· Pedido #<%= d.id_pedido %></span>
+                          </div>
+                          <% if (d.data) { %>
+                            <div class="text-secondary small">
+                              <i class="bi bi-calendar-event me-1"></i><%= d.data %>
+                            </div>
+                          <% } %>
+                        </div>
+                        <span class="badge rounded-pill text-bg-<%= corStatus %>">
+                          <%= d.status || 'Em análise' %>
+                        </span>
+                      </div>
+
+                      <% if (d.motivo) { %>
+                        <div class="small mb-2">
+                          <span class="text-secondary">Motivo:</span> <%= d.motivo %>
+                        </div>
+                      <% } %>
+
+                      <% if (Array.isArray(d.itens) && d.itens.length > 0) { %>
+                        <ul class="small mb-0 ps-3">
+                          <% d.itens.forEach(function (it) { %>
+                            <% if (typeof it === 'object' && it !== null) { %>
+                              <li>
+                                <%= it.nome || it.produto || 'Item' %><% if (it.quantidade || it.qntd) { %> × <%= it.quantidade || it.qntd %><% } %>
+                              </li>
+                            <% } else { %>
+                              <li><%= it %></li>
+                            <% } %>
+                          <% }); %>
+                        </ul>
+                      <% } else if (d.itens) { %>
+                        <div class="small text-secondary"><%= d.itens %></div>
+                      <% } %>
+                    </div>
+                  <% }); %>
+                </div>
               </div>
             </div>
           </div>
