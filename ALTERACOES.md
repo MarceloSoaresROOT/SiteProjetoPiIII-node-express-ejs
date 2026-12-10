@@ -1,3 +1,55 @@
+# GreenGo – Alterações da versão v7
+
+Ajustes pedidos para a apresentação do PI (10/12/2026).
+**Antes de subir o código, rode `db/alteracoes-v7.sql` no Workbench.**
+
+## 1. Loja (cliente)
+
+| Função | O que mudou |
+|---|---|
+| **Cliente PF ou PJ** | Em "Criar conta" o cliente escolhe CPF (pessoa física) ou CNPJ (empresa). Cliente PJ fica em `tb_pessoa_juridica` com `tipo_cadastro = 'CLIENTE'` (fornecedor = `'FORNECEDOR'`). |
+| **Login** | E-mail que não é de nenhum cliente: "Cliente não cadastrado". Senha errada: "Senha incorreta". Cadastro inativo também avisa. |
+| **Carrinho** | Fica ligado ao cliente: ao sair ou entrar com outro cliente, o carrinho anterior é apagado. Visitante que faz login mantém o carrinho. Botões + e − de quantidade; o contador mostra unidades. |
+| **Pedido** | Corrigido o "Erro de conexão" ao confirmar (mesmo produto em promoção e com preço normal no mesmo lote). A promoção agora é conferida pelo lote do card. Estoque é conferido somando todas as linhas do mesmo produto. |
+| **Finalização** | "Continuar compra" só aparece se o cliente parou antes do pagamento (botão "Concluir pedido"). Depois de pagar, some. |
+| **Avisos** | Janela "Compra concluída com sucesso" ao finalizar. Quando o funcionário confirma o pagamento em Contas a receber, o cliente recebe um aviso na próxima vez que abrir o site (uma vez por pedido). |
+| **Meu perfil** | Botões "Alterar dados cadastrais", "Alterar endereço"/"Novo endereço" e aba "Alterar senha". A aba "Devoluções" saiu (devolução agora é do funcionário). |
+
+## 2. Gestão (funcionário)
+
+| Tela | O que mudou |
+|---|---|
+| **Clientes** | Lista PF e PJ (coluna Tipo e CPF/CNPJ). Na edição a senha não aparece: só o cliente troca a senha. |
+| **Produtos** | Busca funcionando. Preço e estoque saíram do formulário (continuam na tabela). Imagem opcional (na edição, sem arquivo novo mantém a atual). Corrigido o "alterar produto", que não gravava. |
+| **Efetuar compra** | Item tem só produto, quantidade e custo; cada produto uma vez por compra. Botão editar ao lado do remover. Compra com status "Aguardando lote" pode ser editada, excluída ou ter o **lote registrado**. |
+| **Registrar lote** | Lote = `L` + nº da compra (ex.: L0012), uma linha de `tb_lote` por produto (cada um com a sua validade). Informa validade e preço de venda de cada produto: o estoque entra, o preço do produto é atualizado e a compra vira "LOTE REGISTRADO" (não muda mais). |
+| **Contas a receber** | Botão "Voltar para Gestão". |
+| **Descarte / Devolução** | Uma tela com duas abas. Descarte: escolhe o lote, aparecem os produtos dele, informa quantidade e motivo (observação só no motivo "Outro"); sai do estoque. Devolução: escolhe o pedido, aparecem os itens com o lote, informa quanto voltou (desistência da compra); volta ao mesmo lote. |
+| **Relatórios** | "Perdas (descartes)" junta "Descartes no período" e "Ranking de desperdício" (mesmos filtros, duas visões). Novo relatório "Devoluções". "Lista de pessoas" inclui cliente PJ. |
+
+## 3. Banco (`db/alteracoes-v7.sql`)
+
+| Tabela | Alteração |
+|---|
+## 4. Ajustes v7.1 (10/12/2026)
+
+| Tela | O que mudou |
+|---|---|
+| **Promoção** | Filtro dos lotes por período de validade (de / até). Cada lote marcado tem o seu % de desconto e o preço promocional é calculado sozinho (com o preço do banco). O "Fim" já vem preenchido e não passa do vencimento do lote que vence primeiro. Quantidade vem com o estoque do lote e pode diminuir. |
+| **Descarte** | Filtro de situação do lote (todos / só vencidos / só dentro da validade) e busca por nº do lote ou produto. Só aparecem lotes com produto em estoque. |
+| **Lista de pessoas** | Nova coluna com o endereço principal. |
+| **Pedido** | Corrigido o erro `request entity too large` ao confirmar: o carrinho não envia mais a imagem dos produtos. |
+
+---
+
+---|
+| `tb_pessoa_juridica` | Coluna nova `tipo_cadastro` (FORNECEDOR / CLIENTE) |
+| `tb_pedido` | Coluna nova `notificado` (aviso de aprovação) |
+| `tb_compra` | Compras antigas `REGISTRADA` passam para `LOTE REGISTRADO` |
+| `tb_lote` | `data_validade` pode ser nula (lote pendente) |
+
+---
+
 # GreenGo – Alterações da versão v6
 
 Comparação com a versão que estava no GitHub antes desta atualização.

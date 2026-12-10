@@ -4,23 +4,6 @@ const ItemPromocaoModel = require("./itemPromocaoModel");
 const conexao = new Database();
 
 // Caso de uso Definir Promoção (RF_F5)
-// Coloca em promoção LOTES (principalmente os que
-// estão perto de vencer), com % de desconto e
-// período de validade da promoção.
-//
-// Regras (aprovadas pelo grupo):
-//  1) qtd do lote na promoção: 1 até o estoque do lote
-//  2) início >= hoje; fim >= início
-//  3) a promoção não pode terminar depois da
-//     validade de nenhum lote dela
-//  4) lote vencido ou sem estoque não entra
-//  5) o mesmo lote não pode estar em duas promoções
-//     ativas com períodos que se cruzam
-//  + preço promocional > 0 e < preço normal
-//
-// As datas de "hoje" vêm do servidor Node (fuso do
-// Brasil), e não do CURDATE() do banco na nuvem,
-// que pode estar em outro fuso.
 class PromocaoModel {
 
     #id_promocao;
@@ -34,9 +17,9 @@ class PromocaoModel {
     #qtd_lotes;
 
     constructor(id_promocao = 0, descricao = "",
-                percentual_desconto = 0,
-                data_inicio = "", data_fim = "",
-                itens = []) {
+        percentual_desconto = 0,
+        data_inicio = "", data_fim = "",
+        itens = []) {
         this.#id_promocao = id_promocao;
         this.#descricao = descricao;
         this.#percentual_desconto = percentual_desconto;
@@ -80,12 +63,7 @@ class PromocaoModel {
     get qtd_lotes() { return this.#qtd_lotes; }
     set qtd_lotes(v) { this.#qtd_lotes = v; }
 
-    // -------------------------------------------------
-    // Grava a promoção e seus lotes em UMA transação.
-    // Confere de novo, direto no banco, as regras de
-    // cada lote. Se qualquer lote falhar, NADA é
-    // gravado. Retorna o id da promoção.
-    // -------------------------------------------------
+    // Grava a promoção e seus lotes em UMA transação
     async gravar(hoje) {
 
         let promo = this;
@@ -99,9 +77,9 @@ class PromocaoModel {
                         data_inicio, data_fim, ativa)
                      VALUES (?, ?, ?, ?, 'S')`,
                     [promo.descricao,
-                     promo.percentual_desconto,
-                     promo.data_inicio,
-                     promo.data_fim]
+                    promo.percentual_desconto,
+                    promo.data_inicio,
+                    promo.data_fim]
                 );
 
                 let idPromocao = r.insertId;
@@ -137,10 +115,9 @@ class PromocaoModel {
 
                     let lote = rows[0];
                     let nome = lote.nome + " (lote " +
-                               lote.numero_lote + ")";
+                        lote.numero_lote + ")";
                     let preco = Number(lote.preco);
 
-                    // regra 4
                     if (lote.validade == null
                         || lote.validade < hoje) {
                         PromocaoModel.erro(
@@ -151,7 +128,6 @@ class PromocaoModel {
                             n + nome + " está sem estoque.");
                     }
 
-                    // regra 1
                     if (item.quantidade >
                         Number(lote.quantidade_atual)) {
                         PromocaoModel.erro(
@@ -160,7 +136,6 @@ class PromocaoModel {
                             lote.quantidade_atual + ").");
                     }
 
-                    // regra 3
                     if (promo.data_fim > lote.validade) {
                         PromocaoModel.erro(
                             n + nome + " vence em " +
@@ -168,8 +143,13 @@ class PromocaoModel {
                             "fim da promoção.");
                     }
 
-                    // preço promocional
-                    if (!(item.preco_promocional < preco)) {
+                    // preço promocional = preço do produto (do banco) menos o % do item
+                    item.preco_promocional = Math.round(
+                        preco * (1 - item.percentual / 100)
+                        * 100) / 100;
+
+                    if (!(item.preco_promocional > 0 &&
+                        item.preco_promocional < preco)) {
                         PromocaoModel.erro(
                             n + "o preço promocional de " +
                             nome + " precisa ser menor que " +
@@ -178,7 +158,6 @@ class PromocaoModel {
                             ").");
                     }
 
-                    // regra 5
                     let conflito = await executar(
                         `SELECT pr.id_promocao, pr.descricao
                            FROM tb_item_promocao ip
@@ -190,7 +169,7 @@ class PromocaoModel {
                             AND pr.data_inicio <= ?
                             AND pr.data_fim >= ?`,
                         [item.id_lote, idPromocao,
-                         promo.data_fim, promo.data_inicio]
+                        promo.data_fim, promo.data_inicio]
                     );
 
                     if (conflito.length > 0) {
@@ -210,8 +189,8 @@ class PromocaoModel {
                             itens_qntd, itens_valor)
                          VALUES (?, ?, ?, ?, ?)`,
                         [idPromocao, item.id_lote,
-                         lote.id_produto, item.quantidade,
-                         item.preco_promocional]
+                            lote.id_produto, item.quantidade,
+                            item.preco_promocional]
                     );
                 }
 
@@ -335,9 +314,7 @@ class PromocaoModel {
         return lista;
     }
 
-    // Lotes que PODEM entrar em promoção (regra 4):
-    // validade de hoje em diante e estoque > 0.
-    // A tela filtra por "vence em até X dias".
+    // Lotes que PODEM entrar em promoção
     async listarLotesDisponiveis(hoje) {
 
         let sql = `

@@ -4,10 +4,6 @@ document.addEventListener("DOMContentLoaded", function () {
     let form = document.getElementById("formCadastroFornecedor");
     if (!form) return;
 
-    // campoValido, campoInvalido, limparValidacao, limparNumero,
-    // textoSemNumero, validarCNPJValor e preencherEnderecoCep
-    // vêm de /js/validacao/validacoes.js
-
     let modalFornecedor = new bootstrap.Modal(
         document.getElementById("modalAdicionar"));
     let modalExcluir = new bootstrap.Modal(
@@ -18,8 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let idParaExcluir = 0;
 
-    // dados do fornecedor como vieram do banco (usado na edição
-    // para saber o que o usuário alterou)
+    // dados do fornecedor como vieram do banco
     let original = null;
 
     // deixa o valor como texto para comparar (null vira "")
@@ -27,7 +22,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return valor != null ? String(valor).trim() : "";
     }
 
-    // ---------- Mensagens ----------
+    // Mensagens
 
     // erro aparece no topo do modal e a rolagem sobe até ele
     function mostrarErroModal(texto) {
@@ -50,16 +45,12 @@ document.addEventListener("DOMContentLoaded", function () {
         msg.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
-    // Recarrega a lista e mostra a mensagem de sucesso depois.
-    // A mensagem fica guardada no sessionStorage, porque o
-    // reload apaga tudo o que está na tela.
+    // Recarrega a lista e mostra a mensagem de sucesso depois
     function recarregarComMensagem(texto) {
         sessionStorage.setItem("msgFornecedores", texto);
         window.location.reload();
     }
 
-    // Se a página acabou de recarregar com uma mensagem guardada,
-    // mostra em cima da tabela e some depois de 5 segundos
     let msgGuardada = sessionStorage.getItem("msgFornecedores");
     if (msgGuardada != null) {
         sessionStorage.removeItem("msgFornecedores");
@@ -80,7 +71,7 @@ document.addEventListener("DOMContentLoaded", function () {
         btnSalvar.disabled = false;
     }
 
-    // ---------- CEP: preenche o endereço ao sair do campo ----------
+    // CEP: preenche o endereço ao sair do campo
     let forCep = document.getElementById("forCep");
     forCep.addEventListener("blur", function () {
         preencherEnderecoCep("forCep", "forRua", "forBairro",
@@ -91,7 +82,7 @@ document.addEventListener("DOMContentLoaded", function () {
         limparValidacao(forCep);
     });
 
-    // ---------- Adicionar ----------
+    // Adicionar
     document.getElementById("btnAdicionar")
         .addEventListener("click", function () {
             form.reset();
@@ -127,25 +118,25 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // ---------- Editar (lápis) ----------
+    // Editar (lápis)
     let btnsEditar = document.querySelectorAll(".btnEditar");
     for (let i = 0; i < btnsEditar.length; i++) {
         btnsEditar[i].addEventListener("click", function () {
             let id = this.dataset.id;
 
             fetch("/fornecedores/obter/" + id)
-            .then(r => {
-                return r.json();
-            })
-            .then(r => {
-                if (r.ok) {
-                    preencherModal(r.fornecedor);
-                    modalFornecedor.show();
-                }
-                else {
-                    mostrarMensagemTela(r.msg, false);
-                }
-            });
+                .then(r => {
+                    return r.json();
+                })
+                .then(r => {
+                    if (r.ok) {
+                        preencherModal(r.fornecedor);
+                        modalFornecedor.show();
+                    }
+                    else {
+                        mostrarMensagemTela(r.msg, false);
+                    }
+                });
         });
     }
 
@@ -175,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
             f.complemento || "";
     }
 
-    // ---------- Salvar (cadastrar ou alterar) ----------
+    // Salvar (cadastrar ou alterar)
     form.addEventListener("submit", function (e) {
         e.preventDefault();
 
@@ -199,8 +190,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return texto(campo.value) != texto(original[chave]);
         }
 
-        // Na edição, campo que o usuário NÃO alterou não é validado:
-        // ele é gravado como já estava no banco
+        // Na edição, campo que o usuário NÃO alterou não é validado
         function validarSeMudou(campo, chave, condicao) {
             if (mudou(campo, chave)) {
                 validar(campo, condicao);
@@ -247,7 +237,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let tinhaEndereco = editando && texto(original.cep) != "";
 
         if (editando && !tinhaEndereco && semEndereco) {
-            // fornecedor sem endereço continua sem: não valida
+            // fornecedor sem endereço continua sem
             limparValidacao(cep);
             limparValidacao(rua);
             limparValidacao(numero);
@@ -318,27 +308,27 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json"
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            if (r.ok) {
-                // fecha o modal, recarrega a lista e mostra a mensagem
-                modalFornecedor.hide();
-                recarregarComMensagem(r.msg);
-            }
-            else {
-                mostrarErroModal(r.msg);
+            .then(r => {
+                return r.json();
+            })
+            .then(r => {
+                if (r.ok) {
+                    // fecha o modal, recarrega a lista e mostra a mensagem
+                    modalFornecedor.hide();
+                    recarregarComMensagem(r.msg);
+                }
+                else {
+                    mostrarErroModal(r.msg);
+                    btnSalvar.disabled = false;
+                }
+            })
+            .catch(function () {
+                mostrarErroModal("Erro de comunicação com o servidor.");
                 btnSalvar.disabled = false;
-            }
-        })
-        .catch(function () {
-            mostrarErroModal("Erro de comunicação com o servidor.");
-            btnSalvar.disabled = false;
-        });
+            });
     });
 
-    // ---------- Excluir (lixeira) ----------
+    // Excluir (lixeira)
     let btnsExcluir = document.querySelectorAll(".btnExclusao");
     for (let i = 0; i < btnsExcluir.length; i++) {
         btnsExcluir[i].addEventListener("click", function () {
@@ -365,22 +355,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json"
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            modalExcluir.hide();
-            if (r.ok) {
-                recarregarComMensagem(r.msg);
-            }
-            else {
-                mostrarMensagemTela(r.msg, false);
-            }
-        });
+            .then(r => {
+                return r.json();
+            })
+            .then(r => {
+                modalExcluir.hide();
+                if (r.ok) {
+                    recarregarComMensagem(r.msg);
+                }
+                else {
+                    mostrarMensagemTela(r.msg, false);
+                }
+            });
     }
 
-    // ---------- Busca na tabela ----------
-    // (razão social, nome fantasia, CNPJ ou e-mail)
+    // Busca na tabela (razão social, nome fantasia, CNPJ ou e-mail)
     document.getElementById("buscaFornecedor")
         .addEventListener("input", function () {
             let termo = this.value.toLowerCase().trim();

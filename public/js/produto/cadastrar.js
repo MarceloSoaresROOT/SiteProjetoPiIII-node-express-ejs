@@ -5,6 +5,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     var inputArquivo = document.getElementById("novaImagem");
     inputArquivo.addEventListener("change", carregarPrevia);
+
+    // busca na tabela de produtos (filtra enquanto digita)
+    var inputBusca = document.getElementById("buscaProduto");
+    if (inputBusca) {
+        inputBusca.addEventListener("input", filtrarProdutos);
+    }
 });
 
 function carregarPrevia() {
@@ -14,65 +20,73 @@ function carregarPrevia() {
         document.getElementById("divPrevia").style.display = "block";
     }
 }
-console.log(
-    [...document.getElementById("novaMarca").options].map(opcao => ({
-        texto: opcao.text,
-        valor: opcao.value
-    }))
-);
+
+// Mostra só as linhas que têm o texto digitado (nome, descrição, marca ou categoria)
+function filtrarProdutos() {
+    let texto = document.getElementById("buscaProduto")
+        .value.trim().toLowerCase();
+
+    let linhas = document.querySelectorAll(
+        "#corpoTabelaProdutos tr"
+    );
+
+    for (let i = 0; i < linhas.length; i++) {
+        let conteudo = linhas[i].textContent.toLowerCase();
+
+        if (texto == "" || conteudo.indexOf(texto) >= 0) {
+            linhas[i].style.display = "";
+        } else {
+            linhas[i].style.display = "none";
+        }
+    }
+}
 
 function gravarProduto() {
 
     var inputNome = document.getElementById("novoNome");
     var selCategoria = document.getElementById("novaCategoria");
     var selMarca = document.getElementById("novaMarca");
-    var inputValor = document.getElementById("novoPreco");
     var selAtivo = document.getElementById("novoAtivo");
-    var qnt = document.getElementById("novoQuantidade")
     var inputDescricao = document.getElementById("novaDescricao");
     var inputImagem = document.getElementById("novaImagem");
     var divErro = document.getElementById("erroAdicionarProduto");
 
-console.log("Preço:", inputValor.value, inputValor.value > 0);
-console.log("Nome:", inputNome.value, inputNome.value != "");
-console.log("Descrição:", inputDescricao.value, inputDescricao.value != "");
-console.log("Ativo:", selAtivo.value, selAtivo.value != "");
-console.log("Marca:", selMarca.value, selMarca.value > 0);
-console.log("Categoria:", selCategoria.value, selCategoria.value > 0);
-console.log("Imagem:", inputImagem.files.length, inputImagem.files.length > 0);
-
-    if (inputValor.value > 0 && inputNome.value != "" && inputDescricao.value !="" && selAtivo.value!="" && selMarca.value >0 && selCategoria.value >0 && inputImagem.files.length > 0 && qnt.value!="") {
+    // Preço e estoque não são informados aqui
+    if (inputNome.value.trim() != "" && selAtivo.value != "" &&
+        selMarca.value > 0 && selCategoria.value > 0) {
 
         divErro.classList.add("d-none");
 
-       let formData = new FormData();
-        formData.append("nome", inputNome.value);
-        formData.append("descricao", inputDescricao.value);
-        formData.append("preco", inputValor.value);
+        let formData = new FormData();
+        formData.append("nome", inputNome.value.trim());
+        formData.append("descricao", inputDescricao.value.trim());
         formData.append("id_marca", selMarca.value);
         formData.append("id_categoria", selCategoria.value);
         formData.append("ativo", selAtivo.value);
-        formData.append("qnt", qnt.value);
-        formData.append("imagem", inputImagem.files[0]);
+
+        if (inputImagem.files.length > 0) {
+            formData.append("imagem", inputImagem.files[0]);
+        }
 
         fetch('/produtos/cadastro', {
             method: "POST",
             body: formData
         })
-        .then(r => r.json())
-        .then(r => {
-            console.log(r.ok)
-            if (r.ok) {
-                
-                alert("Produto cadastrado!");
-                location.reload()
-            } else {
-                alert("Erro ao cadastrar produto");
-            }
-        })
-        .catch(e => {
-            console.log(e);
-        });
+            .then(r => r.json())
+            .then(r => {
+                if (r.ok) {
+                    mostrarAviso("Produto cadastrado!", "sucesso");
+                    setTimeout(function () {
+                        location.reload();
+                    }, 1200);
+                } else {
+                    mostrarAviso(r.msg || "Erro ao cadastrar produto.", "erro");
+                }
+            })
+            .catch(e => {
+                console.log(e);
+                mostrarAviso("Erro de conexão com o servidor.", "erro");
+            });
 
     } else {
         divErro.classList.remove("d-none");

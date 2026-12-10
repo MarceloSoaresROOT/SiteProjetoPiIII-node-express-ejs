@@ -131,3 +131,11 @@ h2,
         scroll-behavior: auto !important;
     }
 }
+
+/* ---------- Impressão ----------
+   Menu e rodapé do layout não aparecem no papel. */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+}

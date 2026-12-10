@@ -1,7 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
 
-    // campoValido, campoInvalido e limparValidacao
-    // vêm de /js/validacao/validacoes.js
+    // campoValido, campoInvalido e limparValidacao vêm de /js/validacao/validacoes.js
 
     let modalCategoria = new bootstrap.Modal(
         document.getElementById("modalCategoria"));
@@ -10,14 +9,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let idParaExcluir = 0;
 
-    // ---------- Adicionar ----------
+    // Adicionar
     document.getElementById("btnAdicionar")
         .addEventListener("click", function () {
             prepararModal(0, "", "");
             modalCategoria.show();
         });
 
-    // ---------- Editar (lápis) ----------
+    // Editar (lápis)
     let btnsEditar = document.querySelectorAll(".btnEditar");
     for (let i = 0; i < btnsEditar.length; i++) {
         btnsEditar[i].addEventListener("click", function () {
@@ -54,7 +53,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // ---------- Salvar (cadastrar ou alterar) ----------
+    // Salvar (cadastrar ou alterar)
     document.getElementById("btnSalvar").addEventListener("click", gravar);
 
     function gravar() {
@@ -93,17 +92,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json"
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            if (r.ok) {
-                window.location.reload();
-            }
-            else {
-                mostrarErroModal(r.msg);
-            }
-        });
+            .then(r => {
+                return r.json();
+            })
+            .then(r => {
+                if (r.ok) {
+                    window.location.reload();
+                }
+                else {
+                    mostrarErroModal(r.msg);
+                }
+            });
     }
 
     function mostrarErroModal(texto) {
@@ -112,7 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
         erro.classList.remove("d-none");
     }
 
-    // ---------- Excluir (lixeira) ----------
+    // Excluir (lixeira)
     let btnsExcluir = document.querySelectorAll(".btnExclusao");
     for (let i = 0; i < btnsExcluir.length; i++) {
         btnsExcluir[i].addEventListener("click", function () {
@@ -139,18 +138,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json"
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            if (r.ok) {
-                window.location.reload();
-            }
-            else {
-                modalExcluir.hide();
-                mostrarMensagemTela(r.msg);
-            }
-        });
+            .then(r => {
+                return r.json();
+            })
+            .then(r => {
+                if (r.ok) {
+                    window.location.reload();
+                }
+                else {
+                    modalExcluir.hide();
+                    mostrarMensagemTela(r.msg);
+                }
+            });
     }
 
     // aviso de erro em cima da tabela
@@ -161,7 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
         msg.classList.add("alert-danger");
     }
 
-    // ---------- Busca na tabela ----------
+    // Busca na tabela
     document.getElementById("buscaCategoria")
         .addEventListener("input", function () {
             let termo = this.value.toLowerCase().trim();

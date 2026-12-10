@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-    console.log("entrou")
 
     let btn = document.querySelector('#btnCancelarPedido');
 
@@ -8,10 +7,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function cancelar() {
-        if (!confirm('Deseja realmente cancelar este pedido? Esta ação não pode ser desfeita.')) {
-            return;
-        }
+        pedirConfirmacao("Deseja realmente cancelar este pedido? " +
+            "Esta ação não pode ser desfeita.", enviarCancelamento);
+    }
 
+    function enviarCancelamento() {
         // evita clique duplo
         btn.disabled = true;
 
@@ -27,20 +27,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json",
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            if (r.ok) {
-                console.log(r.ok)
-                window.location.reload();
-            }
-            else {
-                console.log(r.ok)
-                alert(r.msg);
-                btn.disabled = false;
-            }
-        })
+            .then(r => r.json())
+            .then(r => {
+                if (r.ok) {
+                    window.location.reload();
+                }
+                else {
+                    mostrarAviso(r.msg, "erro");
+                    btn.disabled = false;
+                }
+            })
+            .catch(e => console.log(e));
     }
 
 })

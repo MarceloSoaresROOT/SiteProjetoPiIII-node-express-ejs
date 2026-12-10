@@ -3,46 +3,38 @@ const ItemDevolucaoModel = require("./ItemDevolucaoModel");
 
 const conexao = new Database();
 
-// Caso de uso Efetuar Devolução (feita pelo cliente em "Meus pedidos")
-//
-// - só pedidos concluídos (Entregue) aceitam devolução
-// - o cliente escolhe os ITENS do pedido, a quantidade e o motivo
-// - cada item volta para o MESMO lote em que foi comprado
-//   (o lote vem de tb_item_pedido, nunca da tela)
-// - motivo "Defeito": o item NÃO volta ao estoque; é registrado
-//   direto em tb_descarte / tb_item_descarte (motivo "Avaria")
-// - demais motivos: o item volta ao lote (tb_lote.quantidade_atual)
-//   e ao estoque do produto (tb_produto.qnt)
-// - tudo numa transação: se qualquer item falhar, NADA é gravado
+// Efetuar Devolução: desistência da compra, o produto volta ao estoque
 class DevolucaoModel {
 
     #id_devolucao;
     #id_pedido;
+    #id_funcionario;
     #motivo;
     #status;
     #data_devolucao;
     #itens;
-    #qtd_estoque;
-    #qtd_descarte;
+    #nome_funcionario;
+    #nome_cliente;
+    #qtd_total;
+    #valor_total;
 
-    constructor(id_devolucao = 0, id_pedido = 0, motivo = "", itens = []) {
+    constructor(id_devolucao = 0, id_pedido = 0,
+        id_funcionario = 0, itens = []) {
         this.#id_devolucao = id_devolucao;
         this.#id_pedido = id_pedido;
-        this.#motivo = motivo;
+        this.#id_funcionario = id_funcionario;
+        this.#motivo = ItemDevolucaoModel.MOTIVO;
         this.#itens = itens;
         this.#status = "";
-        this.#data_devolucao = null;
-        this.#qtd_estoque = 0;
-        this.#qtd_descarte = 0;
+        this.#data_devolucao = "";
+        this.#nome_funcionario = "";
+        this.#nome_cliente = "";
+        this.#qtd_total = 0;
+        this.#valor_total = 0;
     }
 
     // status do pedido que aceita devolução
     static STATUS_CONCLUIDO = ["entregue", "pago", "concluído"];
-
-    // funcionário "do sistema": é quem aparece como responsável
-    // pelo descarte que nasce de uma devolução com defeito
-    // (tb_descarte.id_funcionario é obrigatório)
-    static MATRICULA_SISTEMA = "F0001";
 
     static pedidoConcluido(status) {
         return DevolucaoModel.STATUS_CONCLUIDO
@@ -54,6 +46,9 @@ class DevolucaoModel {
 
     get id_pedido() { return this.#id_pedido; }
     set id_pedido(v) { this.#id_pedido = v; }
+
+    get id_funcionario() { return this.#id_funcionario; }
+    set id_funcionario(v) { this.#id_funcionario = v; }
 
     get motivo() { return this.#motivo; }
     set motivo(v) { this.#motivo = v; }
@@ -67,13 +62,18 @@ class DevolucaoModel {
     get itens() { return this.#itens; }
     set itens(v) { this.#itens = v; }
 
-    // quantos itens voltaram ao estoque / foram para o descarte
-    // (preenchido depois do gravar)
-    get qtd_estoque() { return this.#qtd_estoque; }
-    set qtd_estoque(v) { this.#qtd_estoque = v; }
+    get nome_funcionario() { return this.#nome_funcionario; }
+    set nome_funcionario(v) { this.#nome_funcionario = v; }
 
-    get qtd_descarte() { return this.#qtd_descarte; }
-    set qtd_descarte(v) { this.#qtd_descarte = v; }
+    get nome_cliente() { return this.#nome_cliente; }
+    set nome_cliente(v) { this.#nome_cliente = v; }
+
+    get qtd_total() { return this.#qtd_total; }
+    set qtd_total(v) { this.#qtd_total = v; }
+
+    // valor (preço de venda) dos itens que voltaram
+    get valor_total() { return this.#valor_total; }
+    set valor_total(v) { this.#valor_total = v; }
 
     // Erro de regra: a mensagem vai para a tela
     static erro(mensagem) {
@@ -82,20 +82,7 @@ class DevolucaoModel {
         throw e;
     }
 
-    // -------------------------------------------------
-    // Grava a devolução em UMA transação:
-    //  1) trava o pedido e confere se está concluído
-    //  2) tb_devolucao (data/hora automática)
-    //  3) para cada item:
-    //     - confere se o item é do pedido e quanto ainda
-    //       pode ser devolvido (comprado - já devolvido)
-    //     - grava em tb_item_devolucao
-    //     - Defeito  -> guarda para o descarte
-    //     - Outros   -> soma no lote certo e no produto
-    //  4) se teve defeito: tb_descarte + tb_item_descarte
-    //     (o item já saiu do estoque na venda, por isso
-    //      aqui NÃO se mexe no estoque de novo)
-    // -------------------------------------------------
+    // Grava a devolução em UMA transação
     async gravar() {
 
         let dev = this;
@@ -103,8 +90,7 @@ class DevolucaoModel {
         return await conexao.ExecutaTransacao(
             async function (executar) {
 
-                // FOR UPDATE no pedido: duas devoluções do
-                // mesmo pedido não rodam ao mesmo tempo
+                // FOR UPDATE no pedido: duas devoluções do mesmo pedido não rodam ao mesmo tempo
                 let pedidos = await executar(
                     `SELECT id_pedido, status
                        FROM tb_pedido
@@ -118,37 +104,35 @@ class DevolucaoModel {
                 }
 
                 if (!DevolucaoModel.pedidoConcluido(
-                        pedidos[0].status)) {
+                    pedidos[0].status)) {
                     DevolucaoModel.erro(
                         "Só é possível devolver itens de " +
-                        "pedidos concluídos.");
+                        "pedidos pagos ou entregues.");
                 }
 
                 let r = await executar(
                     `INSERT INTO tb_devolucao
-                       (id_pedido, motivo)
-                     VALUES (?, ?)`,
-                    [dev.id_pedido,
-                     dev.motivo == "" ? null : dev.motivo]
+                       (id_pedido, id_funcionario, motivo, status)
+                     VALUES (?, ?, ?, 'CONCLUIDA')`,
+                    [dev.id_pedido, dev.id_funcionario, dev.motivo]
                 );
 
                 let idDevolucao = r.insertId;
-                let defeitos = [];
-                let qtdEstoque = 0;
 
                 for (let i = 0; i < dev.itens.length; i++) {
 
                     let item = dev.itens[i];
                     let n = "Item " + (i + 1) + ": ";
 
-                    // item do pedido + lote + produto, travados
-                    // até o fim da transação
+                    // item do pedido + lote, travados até o fim da transação
                     let rows = await executar(
                         `SELECT ip.itens_qntd,
                                 p.nome,
                                 l.numero_lote,
                                 l.quantidade_atual,
-                                l.quantidade_inicial
+                                l.quantidade_inicial,
+                                (l.data_validade < CURDATE())
+                                  AS vencido
                            FROM tb_item_pedido ip
                           INNER JOIN tb_produto p
                              ON p.id_produto = ip.id_produto
@@ -159,7 +143,7 @@ class DevolucaoModel {
                             AND ip.id_lote = ?
                             FOR UPDATE`,
                         [dev.id_pedido, item.id_produto,
-                         item.id_lote]
+                        item.id_lote]
                     );
 
                     if (rows.length == 0) {
@@ -170,10 +154,16 @@ class DevolucaoModel {
 
                     let linha = rows[0];
                     let nome = linha.nome + " (lote " +
-                               linha.numero_lote + ")";
+                        linha.numero_lote + ")";
 
-                    // quanto desse item já foi devolvido
-                    // em devoluções anteriores do pedido
+                    if (Number(linha.vencido) == 1) {
+                        DevolucaoModel.erro(
+                            n + "o lote de " + nome +
+                            " está vencido: o produto não pode " +
+                            "voltar ao estoque.");
+                    }
+
+                    // quanto desse item já foi devolvido em devoluções anteriores do pedido
                     let jaDevolvido = await executar(
                         `SELECT COALESCE(SUM(idv.itens_qntd), 0)
                                   AS total
@@ -184,11 +174,11 @@ class DevolucaoModel {
                             AND idv.id_produto = ?
                             AND idv.id_lote = ?`,
                         [dev.id_pedido, item.id_produto,
-                         item.id_lote]
+                        item.id_lote]
                     );
 
                     let disponivel = Number(linha.itens_qntd) -
-                                     Number(jaDevolvido[0].total);
+                        Number(jaDevolvido[0].total);
 
                     if (item.quantidade > disponivel) {
                         DevolucaoModel.erro(
@@ -197,127 +187,108 @@ class DevolucaoModel {
                             "devolvido (" + disponivel + ").");
                     }
 
+                    // o lote não pode passar da quantidade que entrou na compra
+                    let inicial = Number(linha.quantidade_inicial);
+
+                    if (inicial > 0 &&
+                        Number(linha.quantidade_atual) +
+                        item.quantidade > inicial) {
+                        DevolucaoModel.erro(
+                            n + "o lote " + nome +
+                            " ficaria acima da quantidade " +
+                            "da compra (" + inicial + ").");
+                    }
+
                     await executar(
                         `INSERT INTO tb_item_devolucao
                            (id_devolucao, id_produto, id_lote,
-                            itens_qntd, motivo, observacao)
-                         VALUES (?, ?, ?, ?, ?, ?)`,
+                            itens_qntd, motivo)
+                         VALUES (?, ?, ?, ?, ?)`,
                         [idDevolucao, item.id_produto,
-                         item.id_lote, item.quantidade,
-                         item.motivo,
-                         item.observacao == ""
-                             ? null : item.observacao]
+                            item.id_lote, item.quantidade,
+                            ItemDevolucaoModel.MOTIVO]
                     );
 
-                    if (item.motivo ==
-                        ItemDevolucaoModel.MOTIVO_DEFEITO) {
-
-                        // defeito: não volta ao estoque,
-                        // vai direto para o descarte
-                        defeitos.push(item);
-                    }
-                    else {
-
-                        // o lote não pode passar da quantidade
-                        // cadastrada na compra
-                        let inicial = Number(
-                            linha.quantidade_inicial);
-
-                        if (inicial > 0 &&
-                            Number(linha.quantidade_atual) +
-                            item.quantidade > inicial) {
-                            DevolucaoModel.erro(
-                                n + "o lote " + nome +
-                                " ficaria acima da quantidade " +
-                                "cadastrada (" + inicial + ").");
-                        }
-
-                        // volta para o MESMO lote da compra
-                        await executar(
-                            `UPDATE tb_lote
-                                SET quantidade_atual =
-                                    quantidade_atual + ?
-                              WHERE id_lote = ?`,
-                            [item.quantidade, item.id_lote]
-                        );
-
-                        // e para o estoque do produto
-                        await executar(
-                            `UPDATE tb_produto
-                                SET qnt = qnt + ?
-                              WHERE id_produto = ?`,
-                            [item.quantidade, item.id_produto]
-                        );
-
-                        qtdEstoque++;
-                    }
-                }
-
-                // itens com defeito: descarte direto
-                if (defeitos.length > 0) {
-
-                    let func = await executar(
-                        `SELECT id_pessoa
-                           FROM tb_pessoa_fisica
-                          WHERE matricula = ?
-                          LIMIT 1`,
-                        [DevolucaoModel.MATRICULA_SISTEMA]
+                    // RF_F6: volta para o MESMO lote da venda
+                    await executar(
+                        `UPDATE tb_lote
+                            SET quantidade_atual =
+                                quantidade_atual + ?
+                          WHERE id_lote = ?`,
+                        [item.quantidade, item.id_lote]
                     );
 
-                    if (func.length == 0) {
-                        DevolucaoModel.erro(
-                            "Não foi possível enviar o item " +
-                            "com defeito para o descarte " +
-                            "(funcionário do sistema, matrícula " +
-                            DevolucaoModel.MATRICULA_SISTEMA +
-                            ", não cadastrado).");
-                    }
-
-                    let d = await executar(
-                        `INSERT INTO tb_descarte
-                           (id_funcionario, motivo)
-                         VALUES (?, ?)`,
-                        [func[0].id_pessoa,
-                         "Devolução nº " + idDevolucao +
-                         " - produto com defeito"]
+                    // e para o estoque do produto
+                    await executar(
+                        `UPDATE tb_produto
+                            SET qnt = qnt + ?
+                          WHERE id_produto = ?`,
+                        [item.quantidade, item.id_produto]
                     );
-
-                    for (let i = 0; i < defeitos.length; i++) {
-
-                        let item = defeitos[i];
-
-                        await executar(
-                            `INSERT INTO tb_item_descarte
-                               (id_descarte, id_produto, id_lote,
-                                itens_qntd, motivo, observacao)
-                             VALUES (?, ?, ?, ?, ?, ?)`,
-                            [d.insertId, item.id_produto,
-                             item.id_lote, item.quantidade,
-                             "Avaria",
-                             item.observacao != ""
-                                 ? item.observacao
-                                 : "Defeito informado na " +
-                                   "devolução nº " + idDevolucao]
-                        );
-                    }
                 }
 
                 dev.id_devolucao = idDevolucao;
-                dev.qtd_estoque = qtdEstoque;
-                dev.qtd_descarte = defeitos.length;
-
                 return idDevolucao;
             }
         );
     }
 
+    // Pedidos que ainda têm itens para devolver (pagos ou entregues), com o nome do cliente
+    async listarPedidosDevolviveis() {
+
+        let sql = `
+            SELECT pe.id_pedido, pe.status, pe.valor_total,
+                   DATE_FORMAT(pe.data_pedido, '%d/%m/%Y')
+                     AS data_br,
+                   COALESCE(pf.nome, pj.nome_fantasia,
+                            pj.razao_social) AS cliente
+              FROM tb_pedido pe
+              LEFT JOIN tb_pessoa_fisica pf
+                ON pf.id_pessoa = pe.id_pessoa
+              LEFT JOIN tb_pessoa_juridica pj
+                ON pj.id_pessoa = pe.id_pessoa
+             WHERE LOWER(pe.status) IN ('pago', 'entregue', 'concluído')
+               AND (SELECT COALESCE(SUM(ip.itens_qntd), 0)
+                      FROM tb_item_pedido ip
+                     WHERE ip.id_pedido = pe.id_pedido
+                       AND EXISTS (SELECT 1 FROM tb_item_compra ic
+                                    WHERE ic.id_lote = ip.id_lote))
+                 > (SELECT COALESCE(SUM(idv.itens_qntd), 0)
+                      FROM tb_item_devolucao idv
+                     INNER JOIN tb_devolucao d
+                        ON d.id_devolucao = idv.id_devolucao
+                     WHERE d.id_pedido = pe.id_pedido
+                       AND EXISTS (SELECT 1 FROM tb_item_compra ic
+                                    WHERE ic.id_lote = idv.id_lote))
+             ORDER BY pe.id_pedido DESC
+        `;
+
+        let rows = await conexao.ExecutaComando(sql);
+
+        let lista = [];
+
+        for (let i = 0; i < rows.length; i++) {
+            lista.push({
+                id_pedido: rows[i]["id_pedido"],
+                status: rows[i]["status"],
+                data_br: rows[i]["data_br"],
+                cliente: rows[i]["cliente"] || "-",
+                valor_total: Number(rows[i]["valor_total"])
+            });
+        }
+
+        return lista;
+    }
+
     // Itens do pedido com o quanto ainda pode ser devolvido
-    // (a tela usa para montar a lista e limitar a quantidade)
     async listarItensDevolviveis(id_pedido) {
 
         let sql = `
             SELECT ip.id_produto, ip.id_lote,
                    p.nome, l.numero_lote,
+                   DATE_FORMAT(l.data_validade, '%d/%m/%Y')
+                     AS validade_br,
+                   (l.data_validade < CURDATE()) AS vencido,
                    ip.itens_qntd AS comprado,
                    ip.item_valorUnitario AS valor_unitario,
                    COALESCE((
@@ -335,6 +306,8 @@ class DevolucaoModel {
              INNER JOIN tb_lote l
                 ON l.id_lote = ip.id_lote
              WHERE ip.id_pedido = ?
+               AND EXISTS (SELECT 1 FROM tb_item_compra ic
+                            WHERE ic.id_lote = ip.id_lote)
              ORDER BY p.nome, l.numero_lote
         `;
 
@@ -350,10 +323,71 @@ class DevolucaoModel {
                 id_lote: row["id_lote"],
                 nome: row["nome"],
                 numero_lote: row["numero_lote"],
+                validade_br: row["validade_br"] || "-",
+                vencido: Number(row["vencido"]) == 1,
                 comprado: Number(row["comprado"]),
                 devolvido: Number(row["devolvido"]),
                 valor_unitario: Number(row["valor_unitario"])
             });
+        }
+
+        return lista;
+    }
+
+    // Histórico de devoluções (mais recentes primeiro)
+    async listarDevolucoes() {
+
+        let sql = `
+            SELECT d.id_devolucao, d.id_pedido, d.motivo,
+                   d.status,
+                   DATE_FORMAT(d.data_devolucao,
+                               '%d/%m/%Y %H:%i') AS data_br,
+                   f.nome AS funcionario,
+                   COALESCE(pf.nome, pj.nome_fantasia,
+                            pj.razao_social) AS cliente,
+                   COALESCE(SUM(idv.itens_qntd), 0) AS qtd_total,
+                   COALESCE(SUM(idv.itens_qntd
+                                * ip.item_valorUnitario), 0)
+                     AS valor_total
+              FROM tb_devolucao d
+              LEFT JOIN tb_pessoa_fisica f
+                ON f.id_pessoa = d.id_funcionario
+              LEFT JOIN tb_pedido pe
+                ON pe.id_pedido = d.id_pedido
+              LEFT JOIN tb_pessoa_fisica pf
+                ON pf.id_pessoa = pe.id_pessoa
+              LEFT JOIN tb_pessoa_juridica pj
+                ON pj.id_pessoa = pe.id_pessoa
+              LEFT JOIN tb_item_devolucao idv
+                ON idv.id_devolucao = d.id_devolucao
+              LEFT JOIN tb_item_pedido ip
+                ON ip.id_pedido = d.id_pedido
+               AND ip.id_produto = idv.id_produto
+               AND ip.id_lote = idv.id_lote
+             GROUP BY d.id_devolucao, d.id_pedido, d.motivo,
+                      d.status, d.data_devolucao, f.nome,
+                      pf.nome, pj.nome_fantasia, pj.razao_social
+             ORDER BY d.data_devolucao DESC, d.id_devolucao DESC
+        `;
+
+        let rows = await conexao.ExecutaComando(sql);
+
+        let lista = [];
+
+        for (let i = 0; i < rows.length; i++) {
+            let row = rows[i];
+
+            let d = new DevolucaoModel(
+                row["id_devolucao"], row["id_pedido"]);
+            d.motivo = row["motivo"] || "";
+            d.status = row["status"];
+            d.data_devolucao = row["data_br"];
+            d.nome_funcionario = row["funcionario"] || "-";
+            d.nome_cliente = row["cliente"] || "-";
+            d.qtd_total = Number(row["qtd_total"]);
+            d.valor_total = Number(row["valor_total"]);
+
+            lista.push(d);
         }
 
         return lista;
@@ -397,61 +431,6 @@ class DevolucaoModel {
         }
 
         return lista;
-    }
-
-    // monta a lista de devoluções (com os itens) a partir das linhas
-    async #montarLista(rows) {
-
-        let lista = [];
-
-        for (let i = 0; i < rows.length; i++) {
-            let row = rows[i];
-
-            let d = new DevolucaoModel(
-                row["id_devolucao"],
-                row["id_pedido"],
-                row["motivo"] || ""
-            );
-            d.data_devolucao = row["data_devolucao"];
-            d.status = row["status"];
-            d.itens = await this.listarItens(row["id_devolucao"]);
-
-            lista.push(d);
-        }
-
-        return lista;
-    }
-
-    // Devoluções de um pedido (aparecem na tela de devolução)
-    async listarPorPedido(id_pedido) {
-
-        let rows = await conexao.ExecutaComando(
-            `SELECT id_devolucao, id_pedido, data_devolucao,
-                    motivo, status
-               FROM tb_devolucao
-              WHERE id_pedido = ?
-              ORDER BY data_devolucao DESC, id_devolucao DESC`,
-            [id_pedido]
-        );
-
-        return await this.#montarLista(rows);
-    }
-
-    // Devoluções de um cliente (aba "Devoluções" do perfil)
-    async listarPorPessoa(id_pessoa) {
-
-        let rows = await conexao.ExecutaComando(
-            `SELECT d.id_devolucao, d.id_pedido, d.data_devolucao,
-                    d.motivo, d.status
-               FROM tb_devolucao d
-              INNER JOIN tb_pedido p
-                 ON p.id_pedido = d.id_pedido
-              WHERE p.id_pessoa = ?
-              ORDER BY d.data_devolucao DESC, d.id_devolucao DESC`,
-            [id_pessoa]
-        );
-
-        return await this.#montarLista(rows);
     }
 }
 

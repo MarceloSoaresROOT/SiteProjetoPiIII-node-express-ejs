@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-    console.log("entrou")
 
     let modalidades = document.querySelectorAll('input[name="modalidade"]');
     let enderecos = document.querySelectorAll('input[name="endereco"]');
@@ -142,20 +141,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json",
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            if (r.ok) {
-                console.log(r.ok)
-                window.location.href = "/pedidos/" + id_pedido + "/pagamento";
-            }
-            else {
-                console.log(r.ok)
-                mostrarErro(r.msg);
-                btnSalvar.disabled = false;
-            }
-        })
+            .then(r => {
+                return r.json();
+            })
+            .then(r => {
+                if (r.ok) {
+                    window.location.href = "/pedidos/" + id_pedido + "/pagamento";
+                }
+                else {
+                    mostrarErro(r.msg);
+                    btnSalvar.disabled = false;
+                }
+            })
     }
 
 })

@@ -1,19 +1,21 @@
 document.addEventListener("DOMContentLoaded", function () {
-    console.log("entrou")
 
     let btns = document.querySelectorAll('.btnConfirmarRecebimento');
 
-    btns.forEach(function (btn) {
-        btn.addEventListener("click", confirmar)
-    })
+    for (let i = 0; i < btns.length; i++) {
+        btns[i].addEventListener("click", confirmar);
+    }
 
     function confirmar() {
         let btn = this;
 
-        if (!confirm('Confirmar o recebimento de ' + btn.dataset.valor + ' do pedido #' + btn.dataset.pedido + '?')) {
-            return;
-        }
+        pedirConfirmacao("Confirmar o recebimento de " + btn.dataset.valor +
+            " do pedido #" + btn.dataset.pedido + "?", function () {
+                enviarRecebimento(btn);
+            });
+    }
 
+    function enviarRecebimento(btn) {
         // evita clique duplo
         btn.disabled = true;
 
@@ -29,20 +31,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json",
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            if (r.ok) {
-                console.log(r.ok)
-                window.location.reload();
-            }
-            else {
-                console.log(r.ok)
-                alert(r.msg);
-                btn.disabled = false;
-            }
-        })
+            .then(r => r.json())
+            .then(r => {
+                if (r.ok) {
+                    window.location.reload();
+                }
+                else {
+                    mostrarAviso(r.msg, "erro");
+                    btn.disabled = false;
+                }
+            })
+            .catch(e => console.log(e));
     }
 
 })

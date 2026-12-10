@@ -3,11 +3,9 @@ const Entrega = require("../models/entregaModel");
 const Endereco = require("../models/enderecoModel");
 const item_pedido = require("../models/item_pedidoModel");
 
-class EntregaController
-{
+class EntregaController {
     // GET /pedidos/:id/entrega
-    async tela(req, res)
-    {
+    async tela(req, res) {
         try {
             let pedido = await new Pedido().obter(req.params.id);
 
@@ -17,7 +15,6 @@ class EntregaController
 
             // só pedidos pendentes seguem no fluxo de compra
             if (String(pedido.status).toLowerCase() !== "pendente") {
-                console.log("entrega: pedido " + pedido.id_pedido + " está com status '" + pedido.status + "', voltando para os itens");
                 return res.redirect("/pedidos/" + pedido.id_pedido);
             }
 
@@ -28,7 +25,7 @@ class EntregaController
             // itens do pedido, para o resumo (a pessoa não precisa sair do fluxo para conferir)
             let itens = await new item_pedido().listarPorPedido(pedido.id_pedido);
 
-            res.render("entrega/entregaTela", { pedido, enderecos, entrega, itens });
+            res.render("entrega/entregaTela", { pedido, enderecos, entrega, itens, layout: "layoutLoja" });
         } catch (erro) {
             console.log(erro);
             res.status(500).send("Erro ao abrir a tela de entrega.");
@@ -36,8 +33,7 @@ class EntregaController
     }
 
     // POST /pedidos/entrega
-    async gravar(req, res)
-    {
+    async gravar(req, res) {
         let ok = true;
         let msg = "";
 
@@ -60,10 +56,8 @@ class EntregaController
             else {
                 let id_endereco = null;
 
-                if (b.modalidade === "ENTREGA")
-                {
-                    if (b.id_endereco)
-                    {
+                if (b.modalidade === "ENTREGA") {
+                    if (b.id_endereco) {
                         // endereço já cadastrado: precisa ser da pessoa dona do pedido
                         let end = await new Endereco().obter(b.id_endereco);
 
@@ -74,8 +68,7 @@ class EntregaController
                             id_endereco = end.id_endereco;
                         }
                     }
-                    else if (b.novo && b.novo.cep && b.novo.logradouro && b.novo.cidade && b.novo.uf)
-                    {
+                    else if (b.novo && b.novo.cep && b.novo.logradouro && b.novo.cidade && b.novo.uf) {
                         // endereço novo: grava na tb_endereco, sempre para a pessoa do pedido
                         let existentes = await new Endereco().listarPorPessoa(pedido.id_pessoa);
 
@@ -103,8 +96,7 @@ class EntregaController
                     }
                 }
 
-                if (ok)
-                {
+                if (ok) {
                     let ent = new Entrega();
                     ent.id_pedido = pedido.id_pedido;
                     ent.modalidade = b.modalidade;

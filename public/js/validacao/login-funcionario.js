@@ -1,5 +1,4 @@
 // Validação do formulário de login do funcionário
-// (o resumo executivo exige validação em JavaScript)
 
 document.addEventListener("DOMContentLoaded", function () {
 

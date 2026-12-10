@@ -4,8 +4,8 @@ const PessoaJuridicaModel = require("../models/PessoaJuridicaModel");
 function lerCampos(body) {
     let campos = {};
     let nomes = ["razao_social", "nome_fantasia", "cnpj", "email",
-                 "telefone", "ativo", "cep", "logradouro", "numero",
-                 "complemento", "bairro", "cidade", "uf"];
+        "telefone", "ativo", "cep", "logradouro", "numero",
+        "complemento", "bairro", "cidade", "uf"];
 
     for (let i = 0; i < nomes.length; i++) {
         let valor = body[nomes[i]];
@@ -20,13 +20,7 @@ function texto(valor) {
     return valor != null ? String(valor).trim() : "";
 }
 
-// Confere os campos.
-// Devolve "" se estiver tudo certo ou a mensagem de erro.
-//
-// atual = null       -> cadastro: valida todos os campos
-// atual = fornecedor -> edição: só valida o que o usuário
-//                       ALTEROU; o que ficou igual é gravado
-//                       como já estava no banco
+// Confere os campos
 function validarCampos(c, atual) {
     let cadastrando = atual == null;
 
@@ -56,12 +50,12 @@ function validarCampos(c, atual) {
         return "Informe o status do fornecedor.";
     }
 
-    // ----- endereço -----
+    // endereço
     let semEndereco = c.cep == "" && c.logradouro == "" &&
         c.numero == "" && c.bairro == "" && c.cidade == "" &&
         c.uf == "";
 
-    // edição de quem não tinha endereço e continuou sem: tudo certo
+    // edição de quem não tinha endereço e continuou sem
     if (!cadastrando && !atual.id_endereco && semEndereco) {
         return "";
     }
@@ -93,8 +87,7 @@ function validarCampos(c, atual) {
 
 class pessoaJuridicaController {
 
-    // Tela de listagem
-    // (views/usuarios/fornecedor/cadastro-fornecedores.ejs)
+    // Tela de listagem (views/usuarios/fornecedor/cadastro-fornecedores.ejs)
     async listarView(req, res) {
         let fornecedor = new PessoaJuridicaModel();
         let lista = await fornecedor.listar();

@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-    console.log("entrou")
 
     let btn = document.querySelector('#btnConfirmarPagamento');
     let erro = document.querySelector('#erroPagamento');
@@ -40,20 +39,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json",
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            if (r.ok) {
-                console.log(r.ok)
-                window.location.href = "/pedidos/" + id_pedido + "?novo=1";
-            }
-            else {
-                console.log(r.ok)
-                mostrarErro(r.msg);
-                btn.disabled = false;
-            }
-        })
+            .then(r => {
+                return r.json();
+            })
+            .then(r => {
+                if (r.ok) {
+                    window.location.href = "/pedidos/" + id_pedido + "?novo=1";
+                }
+                else {
+                    mostrarErro(r.msg);
+                    btn.disabled = false;
+                }
+            })
     }
 
 })

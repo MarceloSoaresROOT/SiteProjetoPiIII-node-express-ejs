@@ -3,9 +3,6 @@ const Database = require("../db/database");
 const banco = new Database();
 
 // Relatório: LISTA DE FORNECEDORES
-// Cada objeto é um fornecedor.
-// Categorias = categorias dos produtos que o fornecedor
-// já entregou (pelas compras).
 class RelatorioFornecedoresModel {
 
     #nomeFantasia;
@@ -42,12 +39,12 @@ class RelatorioFornecedoresModel {
     get categorias() { return this.#categorias; }
     set categorias(value) { this.#categorias = value; }
 
-    // filtros: id_categoria, situacao (S = ativos,
-    //          N = inativos, T = todos)
+    // filtros: id_categoria, situacao
     async listar(filtros) {
 
         let valores = [];
-        let sqlWhere = " where 1 = 1 ";
+        // só fornecedores (cliente PJ não entra)
+        let sqlWhere = " where pj.tipo_cadastro = 'FORNECEDOR' ";
 
         if (filtros.situacao == "S" || filtros.situacao == "N") {
             sqlWhere += " and p.ativo = ? ";

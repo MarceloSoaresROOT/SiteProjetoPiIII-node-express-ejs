@@ -1,0 +1,203 @@
+<%- include('partials/topo', {
+      titulo: 'Devoluções no período',
+      subtitulo: 'Produtos que voltaram ao estoque por desistência da compra.'
+    }) %>
+
+<%
+  function moeda(v) {
+    return Number(v).toLocaleString('pt-BR',
+      { style: 'currency', currency: 'BRL' });
+  }
+  // nome do que foi escolhido em cada filtro
+  // (aparece no texto "Filtros:" e na impressão)
+  let nomeCategoria = "Todas";
+  for (let i = 0; i < listaCategorias.length; i++) {
+    if (listaCategorias[i].id_categoria == filtros.id_categoria) {
+      nomeCategoria = listaCategorias[i].nome;
+    }
+  }
+  let nomeProduto = "Todos";
+  for (let i = 0; i < listaProdutos.length; i++) {
+    if (listaProdutos[i].id_produto == filtros.id_produto) {
+      nomeProduto = listaProdutos[i].nome;
+    }
+  }
+  let nomeFuncionario = "Todos";
+  for (let i = 0; i < listaFuncionarios.length; i++) {
+    if (listaFuncionarios[i].id_pessoa == filtros.id_funcionario) {
+      nomeFuncionario = listaFuncionarios[i].nome;
+    }
+  }
+%>
+
+<!-- ===================== FILTROS ===================== -->
+<div class="card card-soft mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/relatorios/devolucoes"
+          id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="inicio" class="form-label">Data inicial</label>
+        <input type="date" class="form-control" id="inicio"
+               name="inicio" value="<%= filtros.inicio %>">
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label for="fim" class="form-label">Data final</label>
+        <input type="date" class="form-control" id="fim"
+               name="fim" value="<%= filtros.fim %>">
+        <div class="invalid-feedback">Depois da data inicial.</div>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="categoria" class="form-label">Categoria</label>
+        <select class="form-select" id="categoria" name="categoria">
+          <option value="0">Todas</option>
+          <% for (let i = 0; i < listaCategorias.length; i++) { %>
+            <option value="<%= listaCategorias[i].id_categoria %>"
+              <%= listaCategorias[i].id_categoria == filtros.id_categoria ? "selected" : "" %>>
+              <%= listaCategorias[i].nome %>
+            </option>
+          <% } %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="produto" class="form-label">Produto</label>
+        <select class="form-select" id="produto" name="produto">
+          <option value="0">Todos</option>
+          <% for (let i = 0; i < listaProdutos.length; i++) { %>
+            <option value="<%= listaProdutos[i].id_produto %>"
+              <%= listaProdutos[i].id_produto == filtros.id_produto ? "selected" : "" %>>
+              <%= listaProdutos[i].nome %>
+            </option>
+          <% } %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="funcionario" class="form-label">Funcionário</label>
+        <select class="form-select" id="funcionario" name="funcionario">
+          <option value="0">Todos</option>
+          <% for (let i = 0; i < listaFuncionarios.length; i++) { %>
+            <option value="<%= listaFuncionarios[i].id_pessoa %>"
+              <%= listaFuncionarios[i].id_pessoa == filtros.id_funcionario ? "selected" : "" %>>
+              <%= listaFuncionarios[i].nome %>
+            </option>
+          <% } %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2 d-flex gap-2 justify-content-end">
+        <a href="/relatorios/devolucoes"
+           class="btn btn-light border rounded-pill px-3">Limpar</a>
+        <button type="submit" class="btn btn-success rounded-pill px-3">
+          <i class="bi bi-funnel me-1"></i> Filtrar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<% if (erro) { %>
+  <div class="alert alert-danger"><%= erro %></div>
+<% } %>
+
+<p class="small text-muted">
+  <strong>Filtros:</strong> período <%= periodoBR %>;
+  categoria <%= nomeCategoria %>; produto <%= nomeProduto %>;
+  funcionário <%= nomeFuncionario %>.
+</p>
+
+<!-- ===================== TOTAIS ===================== -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Devoluções</div>
+        <div class="valor"><%= qtdDevolucoes %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Quantidade que voltou ao estoque</div>
+        <div class="valor text-success"><%= totalQtd %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card card-soft card-total h-100">
+      <div class="card-body">
+        <div class="text-muted small">Valor devolvido (preço de venda)</div>
+        <div class="valor"><%= moeda(totalValor) %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== RESULTADO ===================== -->
+<div class="card card-soft">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Nº</th>
+            <th>Data</th>
+            <th>Pedido</th>
+            <th>Cliente</th>
+            <th>Produto</th>
+            <th>Lote</th>
+            <th>Funcionário</th>
+            <th class="text-end">Qtd.</th>
+            <th class="text-end">Preço unit.</th>
+            <th class="text-end">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (lista.length == 0) { %>
+            <tr>
+              <td colspan="10" class="text-center text-muted py-4">
+                Nenhuma devolução encontrada com esses filtros.
+              </td>
+            </tr>
+          <% } %>
+          <% for (let i = 0; i < lista.length; i++) { %>
+            <tr>
+              <td><%= lista[i].devolucaoId %></td>
+              <td class="text-nowrap"><%= lista[i].data %></td>
+              <td>#<%= lista[i].pedidoId %></td>
+              <td><%= lista[i].cliente %></td>
+              <td class="fw-semibold">
+                <%= lista[i].produto %>
+                <div class="small text-muted"><%= lista[i].categoria %></div>
+              </td>
+              <td><%= lista[i].lote %></td>
+              <td><%= lista[i].funcionario %></td>
+              <td class="text-end"><%= lista[i].quantidade %></td>
+              <td class="text-end"><%= moeda(lista[i].valorUnitario) %></td>
+              <td class="text-end"><%= moeda(lista[i].valor) %></td>
+            </tr>
+          <% } %>
+        </tbody>
+        <% if (lista.length > 0) { %>
+          <tfoot>
+            <tr>
+              <td colspan="7">Total</td>
+              <td class="text-end"><%= totalQtd %></td>
+              <td></td>
+              <td class="text-end"><%= moeda(totalValor) %></td>
+            </tr>
+          </tfoot>
+        <% } %>
+      </table>
+    </div>
+    <p class="small text-muted mt-3 mb-0">
+      Devolução = desistência da compra: o produto volta ao estoque, no mesmo
+      lote em que foi vendido. Valor = quantidade devolvida x preço unitário da venda.
+    </p>
+  </div>
+</div>
+
+<%- include('partials/rodape') %>

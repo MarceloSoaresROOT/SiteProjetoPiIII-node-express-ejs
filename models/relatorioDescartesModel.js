@@ -3,8 +3,6 @@ const Database = require("../db/database");
 const banco = new Database();
 
 // Relatório: DESCARTES NO PERÍODO
-// Cada objeto é um lote descartado.
-// Prejuízo = quantidade x custo unitário da compra do lote.
 class RelatorioDescartesModel {
 
     #descarteId;
@@ -57,8 +55,6 @@ class RelatorioDescartesModel {
     get prejuizo() { return this.#prejuizo; }
     set prejuizo(value) { this.#prejuizo = value; }
 
-    // filtros: inicio, fim, id_fornecedor, id_funcionario,
-    //          motivo, prejuizo_min, prejuizo_max
     async listar(filtros) {
 
         let valores = [filtros.inicio, filtros.fim];
@@ -77,6 +73,10 @@ class RelatorioDescartesModel {
         if (filtros.motivo != "") {
             sqlWhere += " and idc.motivo = ? ";
             valores.push(filtros.motivo);
+        }
+        if (filtros.id_categoria > 0) {
+            sqlWhere += " and pr.id_categoria = ? ";
+            valores.push(filtros.id_categoria);
         }
         // o filtro de prejuízo vale para cada linha
         if (filtros.prejuizo_min != null) {

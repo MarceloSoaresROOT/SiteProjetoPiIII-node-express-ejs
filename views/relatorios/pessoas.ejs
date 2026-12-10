@@ -1,6 +1,6 @@
 <%- include('partials/topo', {
       titulo: 'Lista de pessoas',
-      subtitulo: 'Clientes e funcionários cadastrados (pessoas físicas).'
+      subtitulo: 'Clientes (pessoa física e jurídica) e funcionários. Clique em "Ver" para ver todos os dados.'
     }) %>
 
 <%
@@ -50,6 +50,7 @@
 </p>
 
 <!-- ===================== RESULTADO ===================== -->
+<!-- Tabela enxuta; os dados completos ficam no "Ver detalhes" -->
 <div class="card card-soft">
   <div class="card-body">
     <div class="table-responsive">
@@ -57,22 +58,17 @@
         <thead>
           <tr>
             <th>Nome</th>
-            <th>CPF</th>
-            <th>E-mail</th>
-            <th>Telefone</th>
             <th>Tipo</th>
-            <% if (filtros.tipo != "clientes") { %>
-              <th>Matrícula</th>
-              <th>Cargo</th>
-              <th>Admissão</th>
-            <% } %>
+            <th>CPF / CNPJ</th>
+            <th>Telefone</th>
             <th class="text-center">Situação</th>
+            <th class="text-center no-print">Detalhes</th>
           </tr>
         </thead>
         <tbody>
           <% if (lista.length == 0) { %>
             <tr>
-              <td colspan="9" class="text-center text-muted py-4">
+              <td colspan="6" class="text-center text-muted py-4">
                 Nenhuma pessoa encontrada com esses filtros.
               </td>
             </tr>
@@ -80,23 +76,34 @@
           <% for (let i = 0; i < lista.length; i++) { %>
             <tr>
               <td class="fw-semibold"><%= lista[i].nome %></td>
-              <td class="text-nowrap"><%= lista[i].cpf %></td>
-              <td><%= lista[i].email %></td>
-              <td class="text-nowrap"><%= lista[i].telefone %></td>
               <td>
                 <span class="badge <%= lista[i].tipo == 'Funcionário' ? 'text-bg-primary' : 'text-bg-light border' %>">
                   <%= lista[i].tipo %>
                 </span>
               </td>
-              <% if (filtros.tipo != "clientes") { %>
-                <td><%= lista[i].matricula %></td>
-                <td><%= lista[i].cargo %></td>
-                <td><%= lista[i].admissao %></td>
-              <% } %>
+              <td class="text-nowrap"><%= lista[i].cpf %></td>
+              <td class="text-nowrap"><%= lista[i].telefone %></td>
               <td class="text-center">
                 <span class="badge <%= lista[i].ativo ? 'text-bg-success' : 'text-bg-secondary' %>">
                   <%= lista[i].ativo ? "Ativo" : "Inativo" %>
                 </span>
+              </td>
+              <td class="text-center no-print">
+                <button type="button"
+                        class="btn btn-sm btn-outline-success rounded-pill btnDetalhes"
+                        data-nome="<%= lista[i].nome %>"
+                        data-tipo="<%= lista[i].tipo %>"
+                        data-documento="<%= lista[i].cpf %>"
+                        data-email="<%= lista[i].email %>"
+                        data-telefone="<%= lista[i].telefone %>"
+                        data-endereco="<%= lista[i].endereco %>"
+                        data-matricula="<%= lista[i].matricula %>"
+                        data-cargo="<%= lista[i].cargo %>"
+                        data-admissao="<%= lista[i].admissao %>"
+                        data-situacao="<%= lista[i].ativo ? 'Ativo' : 'Inativo' %>"
+                        aria-label="Ver detalhes de <%= lista[i].nome %>">
+                  <i class="bi bi-eye"></i> Ver
+                </button>
               </td>
             </tr>
           <% } %>
@@ -104,10 +111,80 @@
       </table>
     </div>
     <p class="small text-muted mt-3 mb-0">
-      Funcionário = pessoa física com matrícula; cliente = sem matrícula.
-      Fornecedores ficam na Lista de fornecedores.
+      Funcionário = pessoa física com matrícula; cliente = pessoa física sem
+      matrícula ou empresa (CNPJ). Fornecedores ficam na Lista de fornecedores.
     </p>
   </div>
 </div>
+
+<!-- Modal: todos os dados da pessoa -->
+<div class="modal fade" id="modalDetalhes" tabindex="-1" aria-labelledby="tituloDetalhes" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0" style="border-radius: 18px;">
+      <div class="modal-header border-0">
+        <h5 class="modal-title text-success fw-bold" id="tituloDetalhes">
+          <i class="bi bi-person-vcard me-1"></i>
+          <span id="detNome"></span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body pt-0">
+        <dl class="row mb-0">
+          <dt class="col-5 text-muted fw-normal">Tipo</dt>
+          <dd class="col-7" id="detTipo"></dd>
+          <dt class="col-5 text-muted fw-normal">CPF / CNPJ</dt>
+          <dd class="col-7" id="detDocumento"></dd>
+          <dt class="col-5 text-muted fw-normal">E-mail</dt>
+          <dd class="col-7 text-break" id="detEmail"></dd>
+          <dt class="col-5 text-muted fw-normal">Telefone</dt>
+          <dd class="col-7" id="detTelefone"></dd>
+          <dt class="col-5 text-muted fw-normal">Endereço</dt>
+          <dd class="col-7" id="detEndereco"></dd>
+          <dt class="col-5 text-muted fw-normal blocoFuncionario">Matrícula</dt>
+          <dd class="col-7 blocoFuncionario" id="detMatricula"></dd>
+          <dt class="col-5 text-muted fw-normal blocoFuncionario">Cargo</dt>
+          <dd class="col-7 blocoFuncionario" id="detCargo"></dd>
+          <dt class="col-5 text-muted fw-normal blocoFuncionario">Admissão</dt>
+          <dd class="col-7 blocoFuncionario" id="detAdmissao"></dd>
+          <dt class="col-5 text-muted fw-normal">Situação</dt>
+          <dd class="col-7 mb-0" id="detSituacao"></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // "Ver detalhes": preenche a janela com os data-* do botão
+  document.addEventListener("DOMContentLoaded", function () {
+    let modal = new bootstrap.Modal(document.getElementById("modalDetalhes"));
+    let botoes = document.querySelectorAll(".btnDetalhes");
+
+    for (let i = 0; i < botoes.length; i++) {
+      botoes[i].addEventListener("click", function () {
+        let d = this.dataset;
+        document.getElementById("detNome").textContent = d.nome;
+        document.getElementById("detTipo").textContent = d.tipo;
+        document.getElementById("detDocumento").textContent = d.documento;
+        document.getElementById("detEmail").textContent = d.email;
+        document.getElementById("detTelefone").textContent = d.telefone;
+        document.getElementById("detEndereco").textContent = d.endereco;
+        document.getElementById("detMatricula").textContent = d.matricula;
+        document.getElementById("detCargo").textContent = d.cargo;
+        document.getElementById("detAdmissao").textContent = d.admissao;
+        document.getElementById("detSituacao").textContent = d.situacao;
+
+        // matrícula, cargo e admissão só para funcionário
+        let ehFuncionario = d.tipo == "Funcionário";
+        let blocos = document.querySelectorAll(".blocoFuncionario");
+        for (let j = 0; j < blocos.length; j++) {
+          blocos[j].classList.toggle("d-none", !ehFuncionario);
+        }
+
+        modal.show();
+      });
+    }
+  });
+</script>
 
 <%- include('partials/rodape') %>

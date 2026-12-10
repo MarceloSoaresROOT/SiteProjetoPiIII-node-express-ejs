@@ -1,22 +1,12 @@
-// Tela Efetuar Descarte
-// - escolhe o produto, depois o lote (vencidos primeiro)
-// - motivo de lista fixa; observação obrigatória
-//   quando o motivo for "Outro"
-// - monta a lista de lotes e grava tudo de uma vez
+// Tela Descarte / Devolução - parte do DESCARTE
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // ---------- elementos ----------
-    let txtObsGeral = document.getElementById("observacaoGeral");
-    let selProduto = document.getElementById("produto");
+    // elementos
     let selLote = document.getElementById("lote");
-    let txtQtd = document.getElementById("quantidade");
-    let selMotivo = document.getElementById("motivo");
-    let txtObs = document.getElementById("observacao");
-    let marcaObs = document.getElementById("obsObrigatoria");
-    let erroLote = document.getElementById("erroLote");
-    let erroQtd = document.getElementById("erroQuantidade");
-    let infoLote = document.getElementById("infoLote");
+    let blocoProdutos = document.getElementById("blocoProdutosLote");
+    let corpoProdutos = document.getElementById("corpoProdutosLote");
+    let erroProdutos = document.getElementById("erroProdutosLote");
 
     let corpoItens = document.getElementById("corpoItens");
     let lblTotal = document.getElementById("totalPrejuizo");
@@ -35,10 +25,12 @@ document.addEventListener("DOMContentLoaded", function () {
     let modalItens = new bootstrap.Modal(
         document.getElementById("modalItens"));
 
+    // uma linha por produto de cada lote (só com estoque)
     let lotes = window.LOTES || [];
+    let motivos = window.MOTIVOS || [];
     let itens = [];
 
-    // ---------- apoio ----------
+    // apoio
     function moeda(v) {
         return Number(v).toLocaleString("pt-BR", {
             style: "currency", currency: "BRL"
@@ -67,13 +59,11 @@ document.addEventListener("DOMContentLoaded", function () {
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function buscarLote(id) {
-        for (let i = 0; i < lotes.length; i++) {
-            if (lotes[i].id_lote == id) {
-                return lotes[i];
-            }
-        }
-        return null;
+    // a mensagem continua aparecendo depois do reload
+    let guardada = sessionStorage.getItem("msgDescarte");
+    if (guardada != null) {
+        sessionStorage.removeItem("msgDescarte");
+        mostrarMensagem(guardada, true);
     }
 
     function situacao(l) {
@@ -87,7 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return "sem validade";
         }
         return "vence em " + l.dias +
-               (l.dias == 1 ? " dia" : " dias");
+            (l.dias == 1 ? " dia" : " dias");
     }
 
     function prejuizoItem(it) {
@@ -96,123 +86,210 @@ document.addEventListener("DOMContentLoaded", function () {
             : Math.round(it.quantidade * it.custo * 100) / 100;
     }
 
-    // ---------- monta a lista de produtos ----------
-    let produtos = [];
+    // agrupa os produtos por número de lote
+    let grupos = [];
+
     lotes.forEach(function (l) {
-        let p = produtos.find(function (x) {
-            return x.id == l.id_produto;
+        let g = grupos.find(function (x) {
+            return x.numero == l.numero_lote;
         });
-        if (!p) {
-            p = { id: l.id_produto, nome: l.nome,
-                  marca: l.marca, vencidos: 0 };
-            produtos.push(p);
+        if (!g) {
+            g = {
+                numero: l.numero_lote, produtos: [],
+                vencidos: 0, menorDias: 9999
+            };
+            grupos.push(g);
         }
+        g.produtos.push(l);
         if (l.dias < 0) {
-            p.vencidos++;
+            g.vencidos++;
         }
+        g.menorDias = Math.min(g.menorDias, l.dias);
     });
 
-    produtos.sort(function (a, b) {
-        return a.nome.localeCompare(b.nome);
+    // vencidos primeiro, depois os que vencem antes
+    grupos.sort(function (a, b) {
+        return a.menorDias - b.menorDias;
     });
 
-    produtos.forEach(function (p) {
-        let op = document.createElement("option");
-        op.value = p.id;
-        op.textContent = p.nome + " - " + p.marca +
-            (p.vencidos > 0
-                ? "  (" + p.vencidos + " lote(s) vencido(s))"
-                : "");
-        selProduto.appendChild(op);
-    });
+    // filtros do lote: situação e busca
+    let selSituacao = document.getElementById("filtroSituacao");
+    let txtBusca = document.getElementById("filtroBusca");
+    let infoFiltro = document.getElementById("infoFiltroLote");
 
-    // ---------- produto -> lotes (vencidos primeiro) ----------
-    selProduto.addEventListener("change", function () {
+    // monta o <select> só com os lotes que passam no filtro
+    function montarOpcoesLote() {
+        let situacao = selSituacao.value;
+        let busca = txtBusca.value.trim().toLowerCase();
+        let atual = selLote.value;
 
-        selProduto.classList.remove("is-invalid");
         selLote.innerHTML = "";
-        infoLote.textContent = "";
-        txtQtd.value = "";
-
-        let idProduto = parseInt(selProduto.value);
-
-        if (idProduto == 0) {
-            selLote.disabled = true;
-            let op = document.createElement("option");
-            op.value = "0";
-            op.textContent = "-- Escolha o produto --";
-            selLote.appendChild(op);
-            return;
-        }
-
-        let doProduto = lotes.filter(function (l) {
-            return l.id_produto == idProduto;
-        });
-        doProduto.sort(function (a, b) {
-            return a.dias - b.dias;
-        });
-
         let op0 = document.createElement("option");
-        op0.value = "0";
+        op0.value = "";
         op0.textContent = "-- Selecione o lote --";
         selLote.appendChild(op0);
 
-        doProduto.forEach(function (l) {
+        let qtd = 0;
+
+        grupos.forEach(function (g) {
+            if (situacao == "vencidos" && g.vencidos == 0) {
+                return;
+            }
+            if (situacao == "avencer" &&
+                g.vencidos == g.produtos.length) {
+                return;
+            }
+            if (busca != "") {
+                let achou = g.numero.toLowerCase().indexOf(busca) >= 0 ||
+                    g.produtos.some(function (l) {
+                        return l.nome.toLowerCase().indexOf(busca) >= 0;
+                    });
+                if (!achou) {
+                    return;
+                }
+            }
+
             let op = document.createElement("option");
-            op.value = l.id_lote;
-            op.textContent = l.numero_lote + " | val. " +
-                l.validade_br + " | " + situacao(l) +
-                " | estoque " + l.estoque;
-            if (l.dias < 0) {
+            op.value = g.numero;
+            op.textContent = "Lote " + g.numero + " · " +
+                g.produtos.map(function (l) { return l.nome; }).join(", ") +
+                (g.vencidos > 0
+                    ? " · " + g.vencidos + " VENCIDO(S)"
+                    : "");
+            if (g.vencidos > 0) {
                 op.className = "text-danger";
             }
             selLote.appendChild(op);
+            qtd++;
         });
 
-        selLote.disabled = false;
-    });
+        // mantém o lote escolhido se ele ainda aparece
+        selLote.value = atual;
+        if (selLote.value != atual) {
+            selLote.value = "";
+            mostrarProdutosDoLote();
+        }
 
-    // ---------- lote escolhido ----------
-    selLote.addEventListener("change", function () {
+        infoFiltro.textContent = qtd == 0
+            ? "Nenhum lote com estoque nesse filtro."
+            : qtd + " lote(s) com produtos em estoque. Vencidos primeiro.";
+    }
 
-        selLote.classList.remove("is-invalid");
-        let l = buscarLote(selLote.value);
+    selSituacao.addEventListener("change", montarOpcoesLote);
+    txtBusca.addEventListener("input", montarOpcoesLote);
 
-        if (l == null) {
-            infoLote.textContent = "";
+    function buscarGrupo(numero) {
+        return grupos.find(function (g) {
+            return g.numero == numero;
+        }) || null;
+    }
+
+    // lote escolhido: lista os produtos
+    function mostrarProdutosDoLote() {
+
+        corpoProdutos.innerHTML = "";
+        erroProdutos.classList.add("d-none");
+
+        let g = buscarGrupo(selLote.value);
+
+        if (g == null) {
+            blocoProdutos.classList.add("d-none");
             return;
         }
 
-        txtQtd.max = l.estoque;
-        txtQtd.value = l.estoque;
+        g.produtos.forEach(function (l) {
 
-        // lote vencido já sugere o motivo "Vencido"
-        if (l.dias < 0) {
-            selMotivo.value = "Vencido";
-            selMotivo.dispatchEvent(new Event("change"));
-        }
+            let tr = document.createElement("tr");
+            tr.dataset.lote = l.id_lote;
 
-        infoLote.textContent = "Estoque do lote: " +
-            l.estoque + " | Custo unitário: " +
-            (l.custo == null ? "sem compra registrada"
-                             : moeda(l.custo));
-    });
+            let jaNaLista = itens.some(function (it) {
+                return it.id_lote == l.id_lote;
+            });
 
-    // ---------- motivo "Outro" exige observação ----------
-    selMotivo.addEventListener("change", function () {
-        selMotivo.classList.remove("is-invalid");
-        marcaObs.classList.toggle(
-            "d-none", selMotivo.value != "Outro");
-    });
+            tr.appendChild(celula(l.nome + " - " + l.marca));
 
-    txtQtd.addEventListener("input", function () {
-        txtQtd.classList.remove("is-invalid");
-    });
-    txtObs.addEventListener("input", function () {
-        txtObs.classList.remove("is-invalid");
-    });
+            let tdVal = celula(l.validade_br + " (" + situacao(l) + ")",
+                l.dias < 0 ? "text-danger fw-semibold" : "");
+            tr.appendChild(tdVal);
+            tr.appendChild(celula(l.estoque, "text-end"));
 
-    // ---------- tabela de itens ----------
+            // quantidade
+            let tdQtd = document.createElement("td");
+            let inQtd = document.createElement("input");
+            inQtd.type = "number";
+            inQtd.min = "0";
+            inQtd.max = l.estoque;
+            inQtd.step = "1";
+            inQtd.className = "form-control form-control-sm campoQtd";
+            inQtd.setAttribute("aria-label", "Quantidade a descartar de " + l.nome);
+            // lote vencido: já sugere descartar tudo
+            if (l.dias < 0) {
+                inQtd.value = l.estoque;
+            }
+            inQtd.disabled = jaNaLista;
+            tdQtd.appendChild(inQtd);
+            tr.appendChild(tdQtd);
+
+            // motivo
+            let tdMotivo = document.createElement("td");
+            let selMotivo = document.createElement("select");
+            selMotivo.className = "form-select form-select-sm campoMotivo";
+            selMotivo.setAttribute("aria-label", "Motivo do descarte de " + l.nome);
+            let op0 = document.createElement("option");
+            op0.value = "";
+            op0.textContent = "-- Motivo --";
+            selMotivo.appendChild(op0);
+            motivos.forEach(function (m) {
+                let op = document.createElement("option");
+                op.value = m;
+                op.textContent = m;
+                selMotivo.appendChild(op);
+            });
+            if (l.dias < 0) {
+                selMotivo.value = "Vencido";
+            }
+            selMotivo.disabled = jaNaLista;
+            tdMotivo.appendChild(selMotivo);
+            tr.appendChild(tdMotivo);
+
+            // observação (só para "Outro")
+            let tdObs = document.createElement("td");
+            let inObs = document.createElement("input");
+            inObs.type = "text";
+            inObs.maxLength = 255;
+            inObs.className = "form-control form-control-sm campoObs d-none";
+            inObs.placeholder = "Explique o motivo";
+            inObs.setAttribute("aria-label", "Observação do descarte de " + l.nome);
+            tdObs.appendChild(inObs);
+
+            if (jaNaLista) {
+                let aviso = document.createElement("span");
+                aviso.className = "small text-muted";
+                aviso.textContent = "já está na lista";
+                tdObs.appendChild(aviso);
+            }
+            tr.appendChild(tdObs);
+
+            selMotivo.addEventListener("change", function () {
+                selMotivo.classList.remove("is-invalid");
+                inObs.classList.toggle("d-none", selMotivo.value != "Outro");
+            });
+            inQtd.addEventListener("input", function () {
+                inQtd.classList.remove("is-invalid");
+            });
+            inObs.addEventListener("input", function () {
+                inObs.classList.remove("is-invalid");
+            });
+
+            corpoProdutos.appendChild(tr);
+        });
+
+        blocoProdutos.classList.remove("d-none");
+    }
+
+    selLote.addEventListener("change", mostrarProdutosDoLote);
+
+    // tabela de itens
     function desenharItens() {
 
         corpoItens.innerHTML = "";
@@ -221,8 +298,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (itens.length == 0) {
             let tr = document.createElement("tr");
-            let td = celula("Nenhum lote adicionado ainda.",
-                            "text-center text-muted py-4");
+            let td = celula("Nenhum produto adicionado ainda.",
+                "text-center text-muted py-4");
             td.colSpan = 8;
             tr.appendChild(td);
             corpoItens.appendChild(tr);
@@ -249,10 +326,12 @@ document.addEventListener("DOMContentLoaded", function () {
             btn.type = "button";
             btn.className = "btn btn-outline-danger btn-redondo";
             btn.title = "Remover";
-            btn.innerHTML = '<i class="bi bi-trash3"></i>';
+            btn.setAttribute("aria-label", "Remover " + it.nome);
+            btn.innerHTML = '<i class="bi bi-trash3" aria-hidden="true"></i>';
             btn.addEventListener("click", function () {
                 itens.splice(i, 1);
                 desenharItens();
+                mostrarProdutosDoLote();
             });
             tdBtn.appendChild(btn);
             tr.appendChild(tdBtn);
@@ -272,70 +351,84 @@ document.addEventListener("DOMContentLoaded", function () {
         return total;
     }
 
-    // ---------- adicionar ----------
+    // adicionar os produtos preenchidos
     btnAdicionar.addEventListener("click", function () {
 
-        let l = buscarLote(selLote.value);
-        let qtd = Number(txtQtd.value);
-        let motivo = selMotivo.value;
-        let obs = txtObs.value.trim();
-
-        erroLote.textContent = "Selecione o lote.";
-        erroQtd.textContent = "De 1 até o estoque.";
-
+        let linhas = corpoProdutos.querySelectorAll("tr");
+        let novos = [];
         let ok = true;
-        ok = marcar(selProduto,
-                    parseInt(selProduto.value) > 0) && ok;
-        ok = marcar(selLote, l != null) && ok;
 
-        if (l != null) {
-            erroQtd.textContent = "De 1 até " + l.estoque + ".";
-            ok = marcar(txtQtd, Number.isInteger(qtd)
-                        && qtd >= 1 && qtd <= l.estoque) && ok;
+        erroProdutos.classList.add("d-none");
 
-            let jaTem = itens.some(function (it) {
-                return it.id_lote == l.id_lote;
-            });
-            if (jaTem) {
-                erroLote.textContent =
-                    "Este lote já está na lista.";
-                marcar(selLote, false);
-                ok = false;
+        linhas.forEach(function (tr) {
+            let inQtd = tr.querySelector(".campoQtd");
+            let selMotivo = tr.querySelector(".campoMotivo");
+            let inObs = tr.querySelector(".campoObs");
+
+            if (inQtd.disabled || inQtd.value == "" || Number(inQtd.value) == 0) {
+                inQtd.classList.remove("is-invalid");
+                selMotivo.classList.remove("is-invalid");
+                return; // produto que não vai ser descartado
             }
-        }
 
-        ok = marcar(selMotivo, motivo != "") && ok;
-        ok = marcar(txtObs,
-                    motivo != "Outro" || obs != "") && ok;
+            let l = lotes.find(function (x) {
+                return x.id_lote == tr.dataset.lote;
+            });
+            let qtd = Number(inQtd.value);
+            let obs = inObs.value.trim();
+
+            let linhaOk = true;
+            linhaOk = marcar(inQtd, Number.isInteger(qtd)
+                && qtd >= 1 && qtd <= l.estoque) && linhaOk;
+            linhaOk = marcar(selMotivo, selMotivo.value != "") && linhaOk;
+            linhaOk = marcar(inObs,
+                selMotivo.value != "Outro" || obs != "") && linhaOk;
+
+            if (!linhaOk) {
+                ok = false;
+                return;
+            }
+
+            novos.push({
+                id_lote: l.id_lote,
+                nome: l.nome,
+                numero_lote: l.numero_lote,
+                validade_br: l.validade_br,
+                dias: l.dias,
+                custo: l.custo,
+                quantidade: qtd,
+                motivo: selMotivo.value,
+                observacao: selMotivo.value == "Outro" ? obs : ""
+            });
+        });
 
         if (!ok) {
+            erroProdutos.textContent =
+                "Confira a quantidade (de 1 até o estoque), o motivo e, " +
+                'no motivo "Outro", a observação.';
+            erroProdutos.classList.remove("d-none");
             return;
         }
 
-        itens.push({
-            id_lote: l.id_lote,
-            nome: l.nome,
-            numero_lote: l.numero_lote,
-            validade_br: l.validade_br,
-            dias: l.dias,
-            custo: l.custo,
-            quantidade: qtd,
-            motivo: motivo,
-            observacao: obs
+        if (novos.length == 0) {
+            erroProdutos.textContent =
+                "Informe a quantidade de pelo menos um produto.";
+            erroProdutos.classList.remove("d-none");
+            return;
+        }
+
+        novos.forEach(function (n) {
+            itens.push(n);
         });
 
         desenharItens();
 
         // limpa para o próximo lote
-        selLote.value = "0";
-        txtQtd.value = "";
-        selMotivo.value = "";
-        selMotivo.dispatchEvent(new Event("change"));
-        txtObs.value = "";
-        infoLote.textContent = "";
+        selLote.value = "";
+        mostrarProdutosDoLote();
     });
 
-    // ---------- finalizar: resumo ----------
+    // finalizar: resumo
     btnFinalizar.addEventListener("click", function () {
 
         if (itens.length == 0) {
@@ -367,7 +460,7 @@ document.addEventListener("DOMContentLoaded", function () {
         modalResumo.show();
     });
 
-    // ---------- confirmar: grava ----------
+    // confirmar: grava
     function tratarResposta(r) {
         if (r.status == 401) {
             window.location.href = "/login";
@@ -381,7 +474,6 @@ document.addEventListener("DOMContentLoaded", function () {
         btnConfirmar.disabled = true;
 
         let dados = {
-            observacao_geral: txtObsGeral.value.trim(),
             itens: itens.map(function (it) {
                 return {
                     id_lote: it.id_lote,
@@ -397,34 +489,32 @@ document.addEventListener("DOMContentLoaded", function () {
             body: JSON.stringify(dados),
             headers: { "Content-Type": "application/json" }
         })
-        .then(tratarResposta)
-        .then(function (r) {
-            if (r == null) {
-                return;
-            }
-            if (r.ok) {
-                modalResumo.hide();
-                itens = [];
-                desenharItens();
-                mostrarMensagem(r.msg, true);
-                setTimeout(function () {
-                    window.location.reload();
-                }, 1800);
-            } else {
-                erroGravar.textContent = r.msg;
+            .then(tratarResposta)
+            .then(function (r) {
+                if (r == null) {
+                    return;
+                }
+                if (r.ok) {
+                    modalResumo.hide();
+                    itens = [];
+                    desenharItens();
+                    sessionStorage.setItem("msgDescarte", r.msg);
+                    window.location.href = "/descartes";
+                } else {
+                    erroGravar.textContent = r.msg;
+                    erroGravar.classList.remove("d-none");
+                    btnConfirmar.disabled = false;
+                }
+            })
+            .catch(function () {
+                erroGravar.textContent =
+                    "Não foi possível falar com o servidor.";
                 erroGravar.classList.remove("d-none");
                 btnConfirmar.disabled = false;
-            }
-        })
-        .catch(function () {
-            erroGravar.textContent =
-                "Não foi possível falar com o servidor.";
-            erroGravar.classList.remove("d-none");
-            btnConfirmar.disabled = false;
-        });
+            });
     });
 
-    // ---------- cancelar ----------
+    // cancelar
     document.getElementById("btnCancelar")
         .addEventListener("click", function () {
             if (itens.length > 0) {
@@ -435,70 +525,68 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("btnConfirmarCancelar")
         .addEventListener("click", function () {
             itens = [];
-            txtObsGeral.value = "";
-            selProduto.value = "0";
-            selProduto.dispatchEvent(new Event("change"));
+            selLote.value = "";
+            mostrarProdutosDoLote();
             desenharItens();
             modalCancelar.hide();
             mostrarMensagem(
                 "Descarte cancelado. Nada foi gravado.", false);
         });
 
-    // ---------- ver itens de um descarte ----------
+    // ver itens de um descarte
     document.querySelectorAll(".btnVerItens")
         .forEach(function (btn) {
             btn.addEventListener("click", function () {
                 let id = btn.dataset.id;
 
                 fetch("/descartes/itens/" + id)
-                .then(tratarResposta)
-                .then(function (r) {
-                    if (r == null || !r.ok) {
-                        return;
-                    }
+                    .then(tratarResposta)
+                    .then(function (r) {
+                        if (r == null || !r.ok) {
+                            return;
+                        }
 
-                    document.getElementById(
-                        "numeroDescarteModal").textContent = id;
+                        document.getElementById(
+                            "numeroDescarteModal").textContent = id;
 
-                    let corpo = document.getElementById(
-                        "corpoItensDescarte");
-                    corpo.innerHTML = "";
+                        let corpo = document.getElementById(
+                            "corpoItensDescarte");
+                        corpo.innerHTML = "";
 
-                    r.itens.forEach(function (it) {
-                        let tr = document.createElement("tr");
-                        tr.appendChild(celula(it.nome_produto));
-                        tr.appendChild(celula(it.numero_lote));
-                        tr.appendChild(celula(it.data_validade));
-                        tr.appendChild(celula(it.quantidade,
-                                              "text-end"));
-                        tr.appendChild(celula(it.motivo));
-                        tr.appendChild(celula(
-                            it.observacao || "-"));
-                        tr.appendChild(celula(
-                            it.custo_unitario == null
-                                ? "-" : moeda(it.custo_unitario),
-                            "text-end"));
-                        tr.appendChild(celula(
-                            it.prejuizo == null
-                                ? "sem custo" : moeda(it.prejuizo),
-                            "text-end"));
-                        corpo.appendChild(tr);
+                        r.itens.forEach(function (it) {
+                            let tr = document.createElement("tr");
+                            tr.appendChild(celula(it.nome_produto));
+                            tr.appendChild(celula(it.numero_lote));
+                            tr.appendChild(celula(it.data_validade));
+                            tr.appendChild(celula(it.quantidade,
+                                "text-end"));
+                            tr.appendChild(celula(it.motivo));
+                            tr.appendChild(celula(
+                                it.observacao || "-"));
+                            tr.appendChild(celula(
+                                it.custo_unitario == null
+                                    ? "-" : moeda(it.custo_unitario),
+                                "text-end"));
+                            tr.appendChild(celula(
+                                it.prejuizo == null
+                                    ? "sem custo" : moeda(it.prejuizo),
+                                "text-end"));
+                            corpo.appendChild(tr);
+                        });
+
+                        modalItens.show();
                     });
-
-                    modalItens.show();
-                });
             });
         });
 
-    // ---------- veio do relatório com ?lote=ID ----------
-    // já escolhe o produto e o lote; o motivo "Vencido"
-    // é sugerido sozinho quando o lote está vencido
-    let loteInicial = buscarLote(window.LOTE_SELECIONADO);
-    if (loteInicial != null) {
-        selProduto.value = loteInicial.id_produto;
-        selProduto.dispatchEvent(new Event("change"));
-        selLote.value = loteInicial.id_lote;
-        selLote.dispatchEvent(new Event("change"));
+    let loteInicial = lotes.find(function (l) {
+        return l.id_lote == window.LOTE_SELECIONADO;
+    });
+    montarOpcoesLote();
+
+    if (loteInicial) {
+        selLote.value = loteInicial.numero_lote;
+        mostrarProdutosDoLote();
         selLote.scrollIntoView({ block: "center" });
     }
 

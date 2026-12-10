@@ -1,7 +1,4 @@
-// Item de um descarte = quanto saiu de UM lote
-// (tb_item_descarte)
-// O motivo fica em cada item (Vencido, Avaria,
-// Impróprio para consumo, Outro).
+// Item de um descarte = quanto saiu de UM lote (tb_item_descarte)
 class ItemDescarteModel {
 
     #id_lote;
@@ -15,8 +12,8 @@ class ItemDescarteModel {
     #custo_unitario;
 
     constructor(id_lote, id_produto, nome_produto,
-                numero_lote, data_validade, quantidade,
-                motivo, observacao, custo_unitario) {
+        numero_lote, data_validade, quantidade,
+        motivo, observacao, custo_unitario) {
         this.#id_lote = id_lote;
         this.#id_produto = id_produto;
         this.#nome_produto = nome_produto;
@@ -29,9 +26,9 @@ class ItemDescarteModel {
         this.#custo_unitario = custo_unitario;
     }
 
-    // motivos aceitos (lista fixa - regra 3)
+    // motivos aceitos
     static MOTIVOS = ["Vencido", "Avaria",
-                      "Impróprio para consumo", "Outro"];
+        "Impróprio para consumo", "Outro"];
 
     get id_lote() { return this.#id_lote; }
     set id_lote(v) { this.#id_lote = v; }
@@ -61,7 +58,6 @@ class ItemDescarteModel {
     set custo_unitario(v) { this.#custo_unitario = v; }
 
     // prejuízo = quantidade x custo da compra do lote
-    // (null quando o lote não veio de uma compra)
     prejuizo() {
         if (this.#custo_unitario == null) {
             return null;

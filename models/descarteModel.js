@@ -4,13 +4,6 @@ const ItemDescarteModel = require("./itemDescarteModel");
 const conexao = new Database();
 
 // Caso de uso Efetuar Descarte (RF_F10 + RF_F6)
-// O funcionário retira do estoque produtos vencidos,
-// avariados ou impróprios. Cada item tira a
-// quantidade de UM lote. O descarte não pode ser
-// desfeito (fica no histórico).
-//
-// Prejuízo = quantidade descartada x custo unitário
-// pago na compra do lote (tb_item_compra.itens_valor).
 class DescarteModel {
 
     #id_descarte;
@@ -25,7 +18,7 @@ class DescarteModel {
     #itens_sem_custo;
 
     constructor(id_descarte = 0, id_funcionario = 0,
-                observacao_geral = "", itens = []) {
+        observacao_geral = "", itens = []) {
         this.#id_descarte = id_descarte;
         this.#id_funcionario = id_funcionario;
         this.#observacao_geral = observacao_geral;
@@ -44,7 +37,7 @@ class DescarteModel {
     get id_funcionario() { return this.#id_funcionario; }
     set id_funcionario(v) { this.#id_funcionario = v; }
 
-    // gravada em tb_descarte.motivo (regra 5)
+    // gravada em tb_descarte.motivo
     get observacao_geral() { return this.#observacao_geral; }
     set observacao_geral(v) { this.#observacao_geral = v; }
 
@@ -69,16 +62,7 @@ class DescarteModel {
     get itens_sem_custo() { return this.#itens_sem_custo; }
     set itens_sem_custo(v) { this.#itens_sem_custo = v; }
 
-    // -------------------------------------------------
-    // Grava o descarte em UMA transação (regra 7):
-    //  1) tb_descarte (funcionário logado, data/hora
-    //     automática - regra 8)
-    //  2) para cada item:
-    //     - confere o estoque atual do lote (regra 6)
-    //     - grava o item com motivo e observação
-    //     - tira do lote e do produto (RF_F6)
-    // Se qualquer item falhar, NADA é gravado.
-    // -------------------------------------------------
+    // Grava o descarte em UMA transação
     async gravar() {
 
         let descarte = this;
@@ -93,7 +77,7 @@ class DescarteModel {
                        (id_funcionario, motivo)
                      VALUES (?, ?)`,
                     [descarte.id_funcionario,
-                     obs == "" ? null : obs]
+                    obs == "" ? null : obs]
                 );
 
                 let idDescarte = r.insertId;
@@ -103,10 +87,6 @@ class DescarteModel {
                     let item = descarte.itens[i];
                     let n = "Item " + (i + 1) + ": ";
 
-                    // FOR UPDATE: trava o lote e o produto
-                    // até o fim da transação, para duas
-                    // pessoas não descartarem o mesmo
-                    // estoque ao mesmo tempo
                     let rows = await executar(
                         `SELECT l.id_lote, l.id_produto,
                                 l.numero_lote,
@@ -127,7 +107,7 @@ class DescarteModel {
 
                     let lote = rows[0];
                     let nome = lote.nome + " (lote " +
-                               lote.numero_lote + ")";
+                        lote.numero_lote + ")";
 
                     if (item.quantidade >
                         Number(lote.quantidade_atual)) {
@@ -137,8 +117,7 @@ class DescarteModel {
                             lote.quantidade_atual + ").");
                     }
 
-                    // o estoque do produto não pode
-                    // ficar negativo (regra do banco)
+                    // o estoque do produto não pode ficar negativo
                     if (item.quantidade > Number(lote.qnt)) {
                         DescarteModel.erro(
                             n + "o estoque do produto " +
@@ -153,10 +132,10 @@ class DescarteModel {
                             itens_qntd, motivo, observacao)
                          VALUES (?, ?, ?, ?, ?, ?)`,
                         [idDescarte, lote.id_produto,
-                         item.id_lote, item.quantidade,
-                         item.motivo,
-                         item.observacao == ""
-                             ? null : item.observacao]
+                            item.id_lote, item.quantidade,
+                            item.motivo,
+                            item.observacao == ""
+                                ? null : item.observacao]
                     );
 
                     // RF_F6 - Atualizar Estoque
@@ -189,7 +168,7 @@ class DescarteModel {
         throw e;
     }
 
-    // Histórico de descartes com o prejuízo (regra 10)
+    // Histórico de descartes com o prejuízo
     async listarDescartes() {
 
         let sql = `
@@ -295,9 +274,7 @@ class DescarteModel {
         return lista;
     }
 
-    // Lotes que podem ser descartados (regra 6):
-    // qualquer lote com estoque, vencido ou não.
-    // Vencidos primeiro (regra 1).
+    // Lotes que podem ser descartados
     async listarLotesComEstoque(hoje) {
 
         let sql = `
@@ -314,7 +291,7 @@ class DescarteModel {
                 ON p.id_produto = l.id_produto
              INNER JOIN tb_marca m
                 ON m.id_marca = p.id_marca
-              LEFT JOIN tb_item_compra ic
+             INNER JOIN tb_item_compra ic
                 ON ic.id_lote = l.id_lote
              WHERE l.quantidade_atual > 0
              ORDER BY p.nome, l.data_validade

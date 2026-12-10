@@ -1,6 +1,6 @@
 <%- include('partials/topo', {
-      titulo: 'Descartes no período',
-      subtitulo: 'Cada lote descartado, com fornecedor, funcionário, motivo e prejuízo.'
+      titulo: 'Perdas (descartes)',
+      subtitulo: 'Descartes no período: cada lote descartado ou o ranking dos produtos que mais deram prejuízo.'
     }) %>
 
 <%
@@ -8,8 +8,16 @@
     return Number(v).toLocaleString('pt-BR',
       { style: 'currency', currency: 'BRL' });
   }
+  let ranking = filtros.visao == "ranking";
+
   // nome do que foi escolhido em cada filtro
   // (aparece no texto "Filtros:" e na impressão)
+  let nomeCategoria = "Todas";
+  for (let i = 0; i < listaCategorias.length; i++) {
+    if (listaCategorias[i].id_categoria == filtros.id_categoria) {
+      nomeCategoria = listaCategorias[i].nome;
+    }
+  }
   let nomeFornecedor = "Todos";
   for (let i = 0; i < listaFornecedores.length; i++) {
     if (listaFornecedores[i].id_pessoa == filtros.id_fornecedor) {
@@ -28,8 +36,27 @@
 <!-- ===================== FILTROS ===================== -->
 <div class="card card-soft mb-4 no-print">
   <div class="card-body">
-    <form method="GET" action="/relatorios/descartes"
+    <form method="GET" action="/relatorios/perdas"
           id="formFiltros" class="row g-3 align-items-end" novalidate>
+
+      <!-- visão: as duas usam os mesmos filtros -->
+      <div class="col-12">
+        <span class="form-label d-block fw-semibold">Visão</span>
+        <div class="btn-group" role="group" aria-label="Visão do relatório">
+          <input type="radio" class="btn-check" name="visao" id="visaoDetalhado"
+                 value="detalhado" <%= !ranking ? "checked" : "" %>
+                 onchange="this.form.submit()">
+          <label class="btn btn-outline-success" for="visaoDetalhado">
+            <i class="bi bi-list-ul me-1"></i> Descartes no período (detalhado)
+          </label>
+          <input type="radio" class="btn-check" name="visao" id="visaoRanking"
+                 value="ranking" <%= ranking ? "checked" : "" %>
+                 onchange="this.form.submit()">
+          <label class="btn btn-outline-success" for="visaoRanking">
+            <i class="bi bi-sort-down me-1"></i> Ranking de desperdício
+          </label>
+        </div>
+      </div>
 
       <div class="col-sm-6 col-lg-2">
         <label for="inicio" class="form-label">Data inicial</label>
@@ -43,7 +70,20 @@
         <div class="invalid-feedback">Depois da data inicial.</div>
       </div>
 
-      <div class="col-sm-6 col-lg-3">
+      <div class="col-sm-6 col-lg-2">
+        <label for="categoria" class="form-label">Categoria</label>
+        <select class="form-select" id="categoria" name="categoria">
+          <option value="0">Todas</option>
+          <% for (let i = 0; i < listaCategorias.length; i++) { %>
+            <option value="<%= listaCategorias[i].id_categoria %>"
+              <%= listaCategorias[i].id_categoria == filtros.id_categoria ? "selected" : "" %>>
+              <%= listaCategorias[i].nome %>
+            </option>
+          <% } %>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
         <label for="fornecedor" class="form-label">Fornecedor</label>
         <select class="form-select" id="fornecedor" name="fornecedor">
           <option value="0">Todos</option>
@@ -56,7 +96,7 @@
         </select>
       </div>
 
-      <div class="col-sm-6 col-lg-3">
+      <div class="col-sm-6 col-lg-2">
         <label for="funcionario" class="form-label">Funcionário</label>
         <select class="form-select" id="funcionario" name="funcionario">
           <option value="0">Todos</option>
@@ -82,22 +122,24 @@
         </select>
       </div>
 
-      <div class="col-sm-6 col-lg-2">
-        <label for="min" class="form-label">Prejuízo mín. (R$)</label>
-        <input type="number" class="form-control" id="min" name="min"
-               min="0" step="0.01"
-               value="<%= filtros.prejuizo_min == null ? '' : filtros.prejuizo_min %>">
-      </div>
-      <div class="col-sm-6 col-lg-2">
-        <label for="max" class="form-label">Prejuízo máx. (R$)</label>
-        <input type="number" class="form-control" id="max" name="max"
-               min="0" step="0.01"
-               value="<%= filtros.prejuizo_max == null ? '' : filtros.prejuizo_max %>">
-        <div class="invalid-feedback">Maior ou igual ao mínimo.</div>
-      </div>
+      <% if (!ranking) { %>
+        <div class="col-sm-6 col-lg-2">
+          <label for="min" class="form-label">Prejuízo mín. (R$)</label>
+          <input type="number" class="form-control" id="min" name="min"
+                 min="0" step="0.01"
+                 value="<%= filtros.prejuizo_min == null ? '' : filtros.prejuizo_min %>">
+        </div>
+        <div class="col-sm-6 col-lg-2">
+          <label for="max" class="form-label">Prejuízo máx. (R$)</label>
+          <input type="number" class="form-control" id="max" name="max"
+                 min="0" step="0.01"
+                 value="<%= filtros.prejuizo_max == null ? '' : filtros.prejuizo_max %>">
+          <div class="invalid-feedback">Maior ou igual ao mínimo.</div>
+        </div>
+      <% } %>
 
-      <div class="col-lg-8 d-flex gap-2 justify-content-end">
-        <a href="/relatorios/descartes"
+      <div class="col d-flex gap-2 justify-content-end">
+        <a href="/relatorios/perdas?visao=<%= filtros.visao %>"
            class="btn btn-light border rounded-pill px-4">Limpar</a>
         <button type="submit" class="btn btn-success rounded-pill px-4">
           <i class="bi bi-funnel me-1"></i> Filtrar
@@ -113,7 +155,9 @@
 
 <%
   // texto dos filtros aplicados (aparece na impressão)
-  let textoFiltros = "período " + periodoBR +
+  let textoFiltros = (ranking ? "ranking de desperdício" : "descartes detalhados") +
+    "; período " + periodoBR +
+    "; categoria " + nomeCategoria +
     "; fornecedor " + nomeFornecedor +
     "; funcionário " + nomeFuncionario +
     "; motivo " + (filtros.motivo || "Todos");
@@ -133,7 +177,7 @@
   <div class="col-sm-4">
     <div class="card card-soft card-total h-100">
       <div class="card-body">
-        <div class="text-muted small">Lotes descartados</div>
+        <div class="text-muted small"><%= ranking ? "Produtos com perda" : "Lotes descartados" %></div>
         <div class="valor"><%= lista.length %></div>
       </div>
     </div>
@@ -160,6 +204,68 @@
 <div class="card card-soft">
   <div class="card-body">
     <div class="table-responsive">
+    <% if (ranking) { %>
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Produto</th>
+            <th>Categoria</th>
+            <th class="text-center">Descartes</th>
+            <th class="text-end">Qtd. descartada</th>
+            <th class="text-end">Valor do desperdício</th>
+            <th class="text-end">% do total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (lista.length == 0) { %>
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">
+                Nenhum descarte encontrado com esses filtros.
+              </td>
+            </tr>
+          <% } %>
+          <% for (let i = 0; i < lista.length; i++) {
+               // % do valor total do desperdício
+               let pct = 0;
+               if (totalPrejuizo > 0) {
+                 pct = lista[i].valor / totalPrejuizo * 100;
+               }
+          %>
+            <tr>
+              <td><%= i + 1 %>º</td>
+              <td class="fw-semibold"><%= lista[i].produto %></td>
+              <td><%= lista[i].categoria %></td>
+              <td class="text-center"><%= lista[i].descartes %></td>
+              <td class="text-end">
+                <%= lista[i].quantidade %>
+                <% if (lista[i].qtdSemCusto > 0) { %>
+                  <div class="small text-muted">
+                    (<%= lista[i].qtdSemCusto %> sem custo)
+                  </div>
+                <% } %>
+              </td>
+              <td class="text-end text-danger fw-semibold">
+                <%= moeda(lista[i].valor) %>
+              </td>
+              <td class="text-end">
+                <%= (Math.round(pct * 10) / 10).toLocaleString('pt-BR') %>%
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+        <% if (lista.length > 0) { %>
+          <tfoot>
+            <tr>
+              <td colspan="4">Total</td>
+              <td class="text-end"><%= totalQtd %></td>
+              <td class="text-end"><%= moeda(totalPrejuizo) %></td>
+              <td class="text-end">100%</td>
+            </tr>
+          </tfoot>
+        <% } %>
+      </table>
+    <% } else { %>
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>
@@ -224,14 +330,19 @@
           </tfoot>
         <% } %>
       </table>
+    <% } %>
     </div>
     <p class="small text-muted mt-3 mb-0">
       Prejuízo = quantidade descartada x custo unitário pago na compra do lote.
-      <% if (semCusto > 0) { %>
+      <% if (!ranking && semCusto > 0) { %>
         <%= semCusto %> linha(s) "sem custo": o lote não entrou por
         Efetuar Compra, então não entra no total.
       <% } %>
-      Quando há filtro de prejuízo, as linhas "sem custo" não aparecem.
+      <% if (!ranking) { %>
+        Quando há filtro de prejuízo, as linhas "sem custo" não aparecem.
+      <% } else { %>
+        Lotes "sem custo" contam na quantidade, mas não no valor.
+      <% } %>
     </p>
   </div>
 </div>

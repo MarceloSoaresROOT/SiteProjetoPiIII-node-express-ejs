@@ -7,7 +7,6 @@ class marcasController {
         let perfil = req.headers["x-perfil"] || (req.body && req.body.perfil) || (req.query && req.query.perfil) || "";
         perfil = String(perfil).toUpperCase().trim();
 
-        // Se houver um perfil identificado como cliente/sócio comum, bloqueia ações de modificação
         if (perfil === "CLIENTE" || perfil === "SOCIO") {
             return false;
         }
@@ -34,7 +33,7 @@ class marcasController {
             return "O nome da marca deve ter no máximo 100 caracteres.";
         }
 
-        // Permite letras (com acentos), números, espaços, hífen, e comercial (&), ponto e apóstrofo
+        // Permite letras, números, espaços, hífen, e comercial, ponto e apóstrofo
         let formatoValido = /^[A-Za-zÀ-ÿ0-9\s\-&.'’]+$/.test(nomeLimpo);
         if (!formatoValido || /^[\d\s\W]+$/.test(nomeLimpo)) {
             return "Informe um nome de marca válido (deve conter letras e não usar caracteres especiais inválidos).";

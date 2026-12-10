@@ -4,9 +4,6 @@ const ItemCompraModel = require("./itemCompraModel");
 const conexao = new Database();
 
 // Caso de uso Efetuar Compra (RF_F8 + RF_F6)
-// Uma compra é feita por um FUNCIONÁRIO junto a um
-// FORNECEDOR e traz um ou mais itens. Cada item
-// cria um LOTE novo e soma no estoque do produto.
 class CompraModel {
 
     #id_compra;
@@ -21,7 +18,7 @@ class CompraModel {
     #qtd_itens;
 
     constructor(id_compra = 0, id_fornecedor = 0,
-                id_funcionario = 0, itens = []) {
+        id_funcionario = 0, itens = []) {
         this.#id_compra = id_compra;
         this.#id_fornecedor = id_fornecedor;
         this.#id_funcionario = id_funcionario;
@@ -73,17 +70,85 @@ class CompraModel {
         return Math.round(total * 100) / 100;
     }
 
-    // -------------------------------------------------
-    // Grava a compra inteira em UMA transação:
-    //  1) tb_compra
-    //  2) para cada item:
-    //     - confere se o lote já existe p/ o produto
-    //     - cria o lote (tb_lote)
-    //     - grava o item (tb_item_compra)
-    //     - soma no estoque do produto (tb_produto)
-    // Se qualquer passo falhar, NADA é gravado.
-    // Retorna o id da compra criada.
-    // -------------------------------------------------
+    // Número do lote de uma compra: L + nº com 4 dígitos
+    static numeroLote(id_compra) {
+        return "L" + String(id_compra).padStart(4, "0");
+    }
+
+    // Grava os itens da compra (usado no gravar e no alterar, sempre dentro da transação)
+    static async gravarItens(executar, idCompra, itens) {
+
+        let numero = CompraModel.numeroLote(idCompra);
+
+        for (let i = 0; i < itens.length; i++) {
+            let item = itens[i];
+
+            let busca = await executar(
+                `SELECT nome FROM tb_produto
+                  WHERE id_produto = ?`,
+                [item.id_produto]
+            );
+
+            if (busca.length == 0) {
+                let erro = new Error("Produto inexistente");
+                erro.mensagemUsuario =
+                    "Item " + (i + 1) +
+                    ": produto não encontrado.";
+                throw erro;
+            }
+
+            // lote pendente
+            let rl = await executar(
+                `INSERT INTO tb_lote
+                   (numero_lote, data_validade,
+                    quantidade_atual,
+                    quantidade_inicial, id_produto)
+                 VALUES (?, NULL, 0, 0, ?)`,
+                [numero, item.id_produto]
+            );
+
+            item.id_lote = rl.insertId;
+            item.numero_lote = numero;
+
+            // grava o item (custo UNITÁRIO)
+            await executar(
+                `INSERT INTO tb_item_compra
+                   (id_compra, id_produto, id_lote,
+                    itens_qntd, itens_valor)
+                 VALUES (?, ?, ?, ?, ?)`,
+                [idCompra, item.id_produto, item.id_lote,
+                    item.quantidade,
+                    item.custo_unitario]
+            );
+        }
+    }
+
+    // Apaga os itens e os lotes pendentes de uma compra
+    static async apagarItens(executar, idCompra) {
+
+        let lotes = await executar(
+            `SELECT id_lote FROM tb_item_compra
+              WHERE id_compra = ?`,
+            [idCompra]
+        );
+
+        await executar(
+            "DELETE FROM tb_item_compra WHERE id_compra = ?",
+            [idCompra]
+        );
+
+        for (let i = 0; i < lotes.length; i++) {
+            await executar(
+                `DELETE FROM tb_lote
+                  WHERE id_lote = ?
+                    AND data_validade IS NULL
+                    AND quantidade_atual = 0`,
+                [lotes[i].id_lote]
+            );
+        }
+    }
+
+    // Grava uma compra nova em UMA transação
     async gravar() {
 
         let compra = this;
@@ -98,81 +163,14 @@ class CompraModel {
                         valor_total, status)
                      VALUES (?, ?, ?, 'REGISTRADA')`,
                     [compra.id_fornecedor,
-                     compra.id_funcionario,
-                     compra.valor_total]
+                    compra.id_funcionario,
+                    compra.valor_total]
                 );
 
                 let idCompra = r.insertId;
 
-                for (let i = 0; i < compra.itens.length; i++) {
-
-                    let item = compra.itens[i];
-
-                    // Produto existe? Lote já existe?
-                    let busca = await executar(
-                        `SELECT p.nome, l.id_lote
-                           FROM tb_produto p
-                           LEFT JOIN tb_lote l
-                             ON l.id_produto = p.id_produto
-                            AND l.numero_lote = ?
-                          WHERE p.id_produto = ?`,
-                        [item.numero_lote, item.id_produto]
-                    );
-
-                    if (busca.length == 0) {
-                        let erro = new Error("Produto inexistente");
-                        erro.mensagemUsuario =
-                            "Item " + (i + 1) +
-                            ": produto não encontrado.";
-                        throw erro;
-                    }
-
-                    if (busca[0].id_lote != null) {
-                        let erro = new Error("Lote repetido");
-                        erro.mensagemUsuario =
-                            "Item " + (i + 1) + ": o lote " +
-                            item.numero_lote +
-                            " já existe para o produto " +
-                            busca[0].nome + ".";
-                        throw erro;
-                    }
-
-                    // cria o lote
-                    let rl = await executar(
-                        `INSERT INTO tb_lote
-                           (numero_lote, data_validade,
-                            quantidade_atual,
-                            quantidade_inicial, id_produto)
-                         VALUES (?, ?, ?, ?, ?)`,
-                        [item.numero_lote,
-                         item.data_validade,
-                         item.quantidade,
-                         item.quantidade,
-                         item.id_produto]
-                    );
-
-                    let idLote = rl.insertId;
-                    item.id_lote = idLote;
-
-                    // grava o item (custo UNITÁRIO)
-                    await executar(
-                        `INSERT INTO tb_item_compra
-                           (id_compra, id_produto, id_lote,
-                            itens_qntd, itens_valor)
-                         VALUES (?, ?, ?, ?, ?)`,
-                        [idCompra, item.id_produto, idLote,
-                         item.quantidade,
-                         item.custo_unitario]
-                    );
-
-                    // RF_F6 - Atualizar Estoque
-                    await executar(
-                        `UPDATE tb_produto
-                            SET qnt = qnt + ?
-                          WHERE id_produto = ?`,
-                        [item.quantidade, item.id_produto]
-                    );
-                }
+                await CompraModel.gravarItens(
+                    executar, idCompra, compra.itens);
 
                 compra.id_compra = idCompra;
                 return idCompra;
@@ -180,9 +178,191 @@ class CompraModel {
         );
     }
 
-    // Lista as compras já registradas (mais recentes
-    // primeiro), com fornecedor, funcionário e
-    // quantidade de itens
+    // Edita uma compra REGISTRADA (fornecedor e itens)
+    async alterar() {
+
+        let compra = this;
+        compra.valor_total = compra.calcularTotal();
+
+        return await conexao.ExecutaTransacao(
+            async function (executar) {
+
+                let atual = await executar(
+                    `SELECT status FROM tb_compra
+                      WHERE id_compra = ?
+                      FOR UPDATE`,
+                    [compra.id_compra]
+                );
+
+                CompraModel.conferirRegistrada(atual);
+
+                await executar(
+                    `UPDATE tb_compra
+                        SET id_pessoa = ?, valor_total = ?
+                      WHERE id_compra = ?`,
+                    [compra.id_fornecedor, compra.valor_total,
+                    compra.id_compra]
+                );
+
+                await CompraModel.apagarItens(
+                    executar, compra.id_compra);
+
+                await CompraModel.gravarItens(
+                    executar, compra.id_compra, compra.itens);
+
+                return true;
+            }
+        );
+    }
+
+    // Exclui uma compra REGISTRADA (itens, lotes pendentes e a compra) em UMA transação
+    async excluir(id_compra) {
+
+        return await conexao.ExecutaTransacao(
+            async function (executar) {
+
+                let atual = await executar(
+                    `SELECT status FROM tb_compra
+                      WHERE id_compra = ?
+                      FOR UPDATE`,
+                    [id_compra]
+                );
+
+                CompraModel.conferirRegistrada(atual);
+
+                await CompraModel.apagarItens(executar, id_compra);
+
+                await executar(
+                    "DELETE FROM tb_compra WHERE id_compra = ?",
+                    [id_compra]
+                );
+
+                return true;
+            }
+        );
+    }
+
+    // Só compra REGISTRADA pode ser editada, excluída ou ter o lote registrado
+    static conferirRegistrada(linhas) {
+        if (linhas.length == 0) {
+            let erro = new Error("Compra inexistente");
+            erro.mensagemUsuario = "Compra não encontrada.";
+            throw erro;
+        }
+        if (linhas[0].status != "REGISTRADA") {
+            let erro = new Error("Compra com lote registrado");
+            erro.mensagemUsuario =
+                "O lote desta compra já foi registrado. " +
+                "Ela não pode mais ser alterada.";
+            throw erro;
+        }
+    }
+
+    // Registrar lote: validade e preço de venda de cada produto
+    async registrarLote(id_compra, lotes) {
+
+        return await conexao.ExecutaTransacao(
+            async function (executar) {
+
+                let atual = await executar(
+                    `SELECT status FROM tb_compra
+                      WHERE id_compra = ?
+                      FOR UPDATE`,
+                    [id_compra]
+                );
+
+                CompraModel.conferirRegistrada(atual);
+
+                // itens vêm do banco (a quantidade não vem da tela)
+                let itens = await executar(
+                    `SELECT ic.id_produto, ic.id_lote,
+                            ic.itens_qntd, p.nome
+                       FROM tb_item_compra ic
+                      INNER JOIN tb_produto p
+                         ON p.id_produto = ic.id_produto
+                      WHERE ic.id_compra = ?`,
+                    [id_compra]
+                );
+
+                for (let i = 0; i < itens.length; i++) {
+                    let item = itens[i];
+
+                    // procura a validade e o preço informados
+                    let info = null;
+                    for (let j = 0; j < lotes.length; j++) {
+                        if (lotes[j].id_produto == item.id_produto) {
+                            info = lotes[j];
+                        }
+                    }
+
+                    if (info == null) {
+                        let erro = new Error("Item sem dados");
+                        erro.mensagemUsuario =
+                            "Informe a validade e o preço de " +
+                            item.nome + ".";
+                        throw erro;
+                    }
+
+                    await executar(
+                        `UPDATE tb_lote
+                            SET data_validade = ?,
+                                quantidade_atual = ?,
+                                quantidade_inicial = ?
+                          WHERE id_lote = ?`,
+                        [info.data_validade, item.itens_qntd,
+                        item.itens_qntd, item.id_lote]
+                    );
+
+                    await executar(
+                        `UPDATE tb_produto
+                            SET qnt = qnt + ?, preco = ?
+                          WHERE id_produto = ?`,
+                        [item.itens_qntd, info.preco_venda,
+                        item.id_produto]
+                    );
+                }
+
+                await executar(
+                    `UPDATE tb_compra
+                        SET status = 'LOTE REGISTRADO'
+                      WHERE id_compra = ?`,
+                    [id_compra]
+                );
+
+                return true;
+            }
+        );
+    }
+
+    // Uma compra (cabeçalho) pelo id
+    async obter(id_compra) {
+
+        let sql = `
+            SELECT c.id_compra, c.id_pessoa,
+                   c.id_funcionario, c.valor_total,
+                   c.status
+              FROM tb_compra c
+             WHERE c.id_compra = ?
+        `;
+
+        let rows = await conexao.ExecutaComando(sql, [id_compra]);
+
+        if (rows.length == 0) {
+            return null;
+        }
+
+        let compra = new CompraModel(
+            rows[0]["id_compra"],
+            rows[0]["id_pessoa"],
+            rows[0]["id_funcionario"]
+        );
+        compra.valor_total = Number(rows[0]["valor_total"]);
+        compra.status = rows[0]["status"];
+
+        return compra;
+    }
+
+    // Lista as compras já registradas, com fornecedor, funcionário e quantidade de itens
     async listarCompras() {
 
         let sql = `
@@ -237,7 +417,7 @@ class CompraModel {
     async listarItens(id_compra) {
 
         let sql = `
-            SELECT ic.id_produto, p.nome,
+            SELECT ic.id_produto, p.nome, p.preco,
                    ic.id_lote, l.numero_lote,
                    DATE_FORMAT(l.data_validade,
                                '%d/%m/%Y')
@@ -261,22 +441,25 @@ class CompraModel {
         for (let i = 0; i < rows.length; i++) {
             let row = rows[i];
 
-            lista.push(new ItemCompraModel(
+            let item = new ItemCompraModel(
                 row["id_produto"],
                 row["nome"],
                 row["id_lote"],
                 row["numero_lote"],
-                row["validade_br"],
+                row["validade_br"] || "",
                 Number(row["itens_qntd"]),
                 Number(row["itens_valor"])
-            ));
+            );
+            // preço de venda atual do produto (sugestão na tela Registrar lote)
+            item.preco_venda = Number(row["preco"]);
+
+            lista.push(item);
         }
 
         return lista;
     }
 
-    // Fornecedores ativos (pessoa jurídica)
-    // para o <select> da tela
+    // Fornecedores ativos (pessoa jurídica) para o <select> da tela
     async listarFornecedores() {
 
         let sql = `
@@ -288,14 +471,14 @@ class CompraModel {
              INNER JOIN tb_pessoa p
                 ON p.id_pessoa = pj.id_pessoa
              WHERE p.ativo = 'S'
+               AND pj.tipo_cadastro = 'FORNECEDOR'
              ORDER BY nome
         `;
 
         return await conexao.ExecutaComando(sql);
     }
 
-    // Produtos que podem ser comprados
-    // (não lista os marcados como inativos 'N')
+    // Produtos que podem ser comprados (não lista os marcados como inativos 'N')
     async listarProdutos() {
 
         let sql = `

@@ -1,7 +1,4 @@
-// Item de uma promoção = um LOTE em promoção
-// (tb_item_promocao)
-// itens_valor = PREÇO PROMOCIONAL UNITÁRIO
-//               (calculado pelo % ou digitado à mão)
+// Item de uma promoção = um lote em promoção (itens_valor = preço promocional)
 class ItemPromocaoModel {
 
     #id_lote;
@@ -12,10 +9,11 @@ class ItemPromocaoModel {
     #quantidade;
     #preco_normal;
     #preco_promocional;
+    #percentual;
 
     constructor(id_lote, id_produto, nome_produto,
-                numero_lote, data_validade, quantidade,
-                preco_normal, preco_promocional) {
+        numero_lote, data_validade, quantidade,
+        preco_normal, preco_promocional) {
         this.#id_lote = id_lote;
         this.#id_produto = id_produto;
         this.#nome_produto = nome_produto;
@@ -24,7 +22,12 @@ class ItemPromocaoModel {
         this.#quantidade = quantidade;
         this.#preco_normal = preco_normal;
         this.#preco_promocional = preco_promocional;
+        this.#percentual = 0;
     }
+
+    // % de desconto informado na tela para este lote
+    get percentual() { return this.#percentual; }
+    set percentual(v) { this.#percentual = v; }
 
     get id_lote() { return this.#id_lote; }
     set id_lote(v) { this.#id_lote = v; }
@@ -55,13 +58,12 @@ class ItemPromocaoModel {
     }
 
     // % de desconto real deste item
-    // (muda quando o preço foi digitado à mão)
     descontoReal() {
         if (!(this.#preco_normal > 0)) {
             return 0;
         }
         let d = (1 - this.#preco_promocional
-                     / this.#preco_normal) * 100;
+            / this.#preco_normal) * 100;
         return Math.round(d * 10) / 10;
     }
 

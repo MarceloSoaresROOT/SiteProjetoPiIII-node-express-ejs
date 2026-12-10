@@ -1,64 +1,95 @@
-const PessoaFisicaModel = require("../models/PessoaFisicaModel");
-const PessoaModel = require("../models/PessoaModel");
-const EnderecoModel = require("../models/EnderecoModel");
-const DevolucaoModel = require("../models/DevolucaoModel");
+const clientesModel = require("../models/clientesModel");
+const EnderecoModel = require("../models/enderecoModel");
 
+// Deixa o valor como texto sem espaços nas pontas (null vira "")
+function texto(valor) {
+    return valor != null ? String(valor).trim() : "";
+}
+
+// Data de hoje no formato AAAA-MM-DD
+function hoje() {
+    return clientesModel.formatarData(new Date());
+}
+
+// Confere os dados pessoais (PF) ou da empresa (PJ)
+function validarDados(tipo, b) {
+    if (tipo == "PJ") {
+        if (texto(b.razao_social).length < 3) {
+            return "Informe a razão social.";
+        }
+        if (texto(b.cnpj).length != 18) {
+            return "Informe um CNPJ válido.";
+        }
+    }
+    else {
+        if (texto(b.nome).length < 3 || texto(b.nome).indexOf(" ") < 0) {
+            return "Informe o nome completo.";
+        }
+        if (texto(b.cpf).length != 14) {
+            return "Informe um CPF válido.";
+        }
+        let nasc = texto(b.nascimento);
+        if (nasc == "" || nasc < "1920-01-01" || nasc > hoje()) {
+            return "Informe uma data de nascimento válida.";
+        }
+    }
+
+    if (texto(b.email).indexOf("@") <= 0) {
+        return "Informe um e-mail válido.";
+    }
+
+    return "";
+}
 
 class pessoaController {
 
+    // POST /cadastrar  (Criar conta na loja)
     async cadastrar(req, res) {
 
         let ok = true;
         let msg = "";
 
         try {
-            let { nome, cpf, nascimento, email, telefone, senha } = req.body;
+            let b = req.body;
+            let tipo = b.tipo == "PJ" ? "PJ" : "PF";
 
-            if (nome && cpf && nascimento && email && telefone && senha) {
+            msg = validarDados(tipo, b);
 
-                let pessoa = new PessoaModel();
-                let fisica = new PessoaFisicaModel();
+            if (msg == "" && texto(b.telefone).length < 14) {
+                msg = "Informe o telefone completo.";
+            }
+            if (msg == "" && String(b.senha || "").length < 6) {
+                msg = "A senha deve ter pelo menos 6 caracteres.";
+            }
 
-                let emailExiste = await pessoa.emailExiste(email);
-                let cpfExiste = await fisica.cpfExiste(cpf);
+            let modelo = new clientesModel();
 
-                if (!emailExiste && !cpfExiste) {
+            if (msg == "" && await modelo.existeEmail(texto(b.email), 0)) {
+                msg = "E-mail já cadastrado.";
+            }
+            if (msg == "" && tipo == "PF" &&
+                await modelo.existeCpf(texto(b.cpf), 0)) {
+                msg = "CPF já cadastrado.";
+            }
+            if (msg == "" && tipo == "PJ" &&
+                await modelo.existeCnpj(texto(b.cnpj), 0)) {
+                msg = "CNPJ já cadastrado.";
+            }
 
-                    // 1) tb_pessoa (devolve o id)
-                    pessoa = new PessoaModel(0, email, senha, telefone, 'PF', 'S');
-                    let idPessoa = await pessoa.cadastrar();
-
-                    if (idPessoa) {
-
-                        // 2) tb_pessoa_fisica (cliente: matrícula e cargo null)
-                        fisica = new PessoaFisicaModel(idPessoa, nome, cpf, nascimento, email, null, null);
-
-                        let gravou = false;
-                        try {
-                            gravou = await fisica.cadastrar();
-                        } catch (erro) {
-                            console.log(erro);
-                        }
-
-                        if (gravou) {
-                            msg = "Conta criada com sucesso!";
-                        } else {
-                            // desfaz a pessoa para não travar o e-mail numa nova tentativa
-                            await pessoa.deletar();
-                            ok = false;
-                            msg = "Não foi possível criar a conta.";
-                        }
-                    } else {
-                        ok = false;
-                        msg = "Não foi possível criar a conta.";
-                    }
-                } else {
-                    ok = false;
-                    msg = emailExiste ? "E-mail já cadastrado." : "CPF já cadastrado.";
-                }
-            } else {
+            if (msg != "") {
                 ok = false;
-                msg = "Falta preencher campos.";
+            }
+            else {
+                // endereço fica em branco: é pedido na entrega ou no "Meu perfil"
+                let cliente = new clientesModel(
+                    0, texto(b.nome), texto(b.cpf), texto(b.nascimento),
+                    texto(b.email), String(b.senha), texto(b.telefone),
+                    "S", 0, "", "", "", "", "", "", "",
+                    tipo, texto(b.razao_social),
+                    texto(b.nome_fantasia), texto(b.cnpj));
+
+                await cliente.gravar();
+                msg = "Conta criada com sucesso!";
             }
         } catch (erro) {
             console.log(erro);
@@ -72,63 +103,208 @@ class pessoaController {
     // GET /perfil
     async perfil(req, res) {
 
-        // só entra quem está logado como cliente
-        if (!req.session.cliente) {
-            return res.redirect("/");
-        }
-
         try {
             let idPessoa = req.session.cliente.id_pessoa;
 
-            // aba 1: dados pessoais (inner join tb_pessoa + tb_pessoa_fisica)
-            let pessoa = await new PessoaFisicaModel().buscarPerfil(idPessoa);
+            // dados do cliente (PF ou PJ)
+            let cliente = await new clientesModel().obter(idPessoa);
 
-            if (pessoa == null) {
+            if (cliente == null) {
                 delete req.session.cliente;
                 return res.redirect("/");
             }
 
-            // aba 2: endereços
+            // endereços
             let enderecos = await new EnderecoModel().listarPorPessoa(idPessoa);
 
-            // aba 3: devoluções
-            let devolucoes = await new DevolucaoModel().listarPorPessoa(idPessoa);
-
-            // objetos simples, com as datas já formatadas, para o EJS só exibir
+            // objeto simples, com as datas já formatadas, para o EJS só exibir
             let perfil = {
-                primeiroNome: pessoa.nome ? pessoa.nome.split(" ")[0] : "",
-                nome: pessoa.nome,
-                cpf: pessoa.cpf,
-                email: pessoa.email,
-                telefone: pessoa.telefone || "",
-                nascimento: pessoa.nascimento
-                    ? new Date(pessoa.nascimento).toLocaleDateString("pt-BR")
-                    : ""
+                tipo: cliente.tipo,
+                primeiroNome: cliente.nome ? cliente.nome.split(" ")[0] : "",
+                nome: cliente.nome,
+                cpf: cliente.cpf,
+                nascimento: cliente.nascimento,
+                nascimentoBr: cliente.nascimento
+                    ? cliente.nascimento.split("-").reverse().join("/")
+                    : "",
+                razao_social: cliente.razao_social,
+                nome_fantasia: cliente.nome_fantasia,
+                cnpj: cliente.cnpj,
+                email: cliente.email,
+                telefone: cliente.telefone || ""
             };
-
-            let listaDevolucoes = [];
-            for (let i = 0; i < devolucoes.length; i++) {
-                listaDevolucoes.push({
-                    id_devolucao: devolucoes[i].id_devolucao,
-                    id_pedido: devolucoes[i].id_pedido,
-                    data: devolucoes[i].data_devolucao
-                        ? new Date(devolucoes[i].data_devolucao).toLocaleString("pt-BR")
-                        : "",
-                    motivo: devolucoes[i].motivo || "",
-                    status: devolucoes[i].status,
-                    itens: devolucoes[i].itens
-                });
-            }
 
             res.render("perfil/perfil", {
                 perfil: perfil,
                 enderecos: enderecos,
-                devolucoes: listaDevolucoes
+                hoje: hoje(),
+                layout: "layoutLoja"
             });
         } catch (erro) {
             console.log(erro);
             res.redirect("/");
         }
+    }
+
+    // POST /perfil/dados  (o cliente altera os próprios dados)
+    async alterarDados(req, res) {
+
+        let ok = true;
+        let msg = "";
+
+        try {
+            let idPessoa = req.session.cliente.id_pessoa;
+            let modelo = new clientesModel();
+            let atual = await modelo.obter(idPessoa);
+            let b = req.body;
+
+            if (atual == null) {
+                ok = false;
+                msg = "Cadastro não encontrado.";
+            }
+            else {
+                // o tipo (PF/PJ) vem do banco, não da tela
+                msg = validarDados(atual.tipo, b);
+
+                if (msg == "" && texto(b.telefone) != "" &&
+                    texto(b.telefone).length < 14) {
+                    msg = "Telefone incompleto.";
+                }
+                if (msg == "" &&
+                    await modelo.existeEmail(texto(b.email), idPessoa)) {
+                    msg = "Esse e-mail já é de outra pessoa.";
+                }
+                if (msg == "" && atual.tipo == "PF" &&
+                    await modelo.existeCpf(texto(b.cpf), idPessoa)) {
+                    msg = "Esse CPF já é de outra pessoa.";
+                }
+                if (msg == "" && atual.tipo == "PJ" &&
+                    await modelo.existeCnpj(texto(b.cnpj), idPessoa)) {
+                    msg = "Esse CNPJ já é de outra empresa.";
+                }
+
+                if (msg != "") {
+                    ok = false;
+                }
+                else {
+                    // endereço em branco = não mexe no endereço
+                    let cliente = new clientesModel(
+                        idPessoa, texto(b.nome), texto(b.cpf),
+                        texto(b.nascimento), texto(b.email), "",
+                        texto(b.telefone) || null, atual.ativo,
+                        atual.id_endereco || 0, "", "", "", "", "", "", "",
+                        atual.tipo, texto(b.razao_social),
+                        texto(b.nome_fantasia), texto(b.cnpj));
+
+                    await cliente.gravar();
+
+                    // atualiza o nome mostrado no menu
+                    let novo = await modelo.obter(idPessoa);
+                    req.session.cliente = novo.paraSessao();
+
+                    msg = "Dados alterados com sucesso!";
+                }
+            }
+        } catch (erro) {
+            console.log(erro);
+            ok = false;
+            msg = "Erro ao alterar os dados.";
+        }
+
+        res.send({ ok: ok, msg: msg });
+    }
+
+    // POST /perfil/endereco  (cadastra ou altera um endereço)
+    async salvarEndereco(req, res) {
+
+        let ok = true;
+        let msg = "";
+
+        try {
+            let idPessoa = req.session.cliente.id_pessoa;
+            let b = req.body;
+            let id = Number(b.id_endereco) || 0;
+
+            if (texto(b.cep).length != 9) msg = "Informe o CEP completo.";
+            else if (texto(b.logradouro) == "") msg = "Informe o endereço.";
+            else if (texto(b.numero) == "") msg = "Informe o número.";
+            else if (texto(b.bairro) == "") msg = "Informe o bairro.";
+            else if (texto(b.cidade) == "") msg = "Informe a cidade.";
+            else if (texto(b.uf).length != 2) msg = "Selecione o estado.";
+
+            if (msg != "") {
+                ok = false;
+            }
+            else {
+                let lista = await new EnderecoModel().listarPorPessoa(idPessoa);
+
+                // o primeiro endereço da pessoa é o principal
+                let principal = lista.length == 0 ? "S" : "N";
+
+                let end = new EnderecoModel(
+                    id, idPessoa, texto(b.cep), texto(b.logradouro),
+                    texto(b.numero), texto(b.complemento) || null,
+                    texto(b.bairro), texto(b.cidade), texto(b.uf),
+                    principal);
+
+                if (id > 0) {
+                    ok = await end.alterar();
+                    msg = ok ? "Endereço alterado com sucesso!"
+                        : "Endereço não encontrado.";
+                }
+                else {
+                    ok = await end.cadastrar();
+                    msg = ok ? "Endereço cadastrado com sucesso!"
+                        : "Não foi possível cadastrar o endereço.";
+                }
+            }
+        } catch (erro) {
+            console.log(erro);
+            ok = false;
+            msg = "Erro ao salvar o endereço.";
+        }
+
+        res.send({ ok: ok, msg: msg });
+    }
+
+    // POST /perfil/senha  (só o próprio cliente troca a senha)
+    async alterarSenha(req, res) {
+
+        let ok = true;
+        let msg = "";
+
+        try {
+            let idPessoa = req.session.cliente.id_pessoa;
+            let atual = String(req.body.senhaAtual || "");
+            let nova = String(req.body.senhaNova || "");
+            let conf = String(req.body.senhaConf || "");
+
+            if (atual == "") {
+                msg = "Informe a senha atual.";
+            }
+            else if (nova.length < 6) {
+                msg = "A nova senha deve ter pelo menos 6 caracteres.";
+            }
+            else if (nova != conf) {
+                msg = "A confirmação não confere com a nova senha.";
+            }
+
+            if (msg != "") {
+                ok = false;
+            }
+            else {
+                ok = await new clientesModel().alterarSenha(
+                    idPessoa, atual, nova);
+                msg = ok ? "Senha alterada com sucesso!"
+                    : "Senha atual incorreta.";
+            }
+        } catch (erro) {
+            console.log(erro);
+            ok = false;
+            msg = "Erro ao alterar a senha.";
+        }
+
+        res.send({ ok: ok, msg: msg });
     }
 }
 

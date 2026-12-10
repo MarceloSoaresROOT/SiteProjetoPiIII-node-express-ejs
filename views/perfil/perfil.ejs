@@ -1,30 +1,6 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Meu perfil - GreenGo</title>
-
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="/css/tema-greengo.css">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-</head>
-
-<body class="bg-light">
+<% const ehPJ = perfil.tipo == 'PJ'; %>
 
   <!-- TOPO -->
-  <nav class="navbar navbar-expand bg-success navbar-dark shadow-sm">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="/">
-        <i class="bi bi-basket2-fill me-1"></i>GreenGo
-      </a>
-      <div class="navbar-nav ms-auto">
-        <a class="nav-link" href="/">
-          <i class="bi bi-arrow-left me-1"></i>Voltar às compras
-        </a>
-      </div>
-    </div>
-  </nav>
 
   <main class="container py-4 py-md-5">
 
@@ -39,10 +15,13 @@
           <div class="text-secondary text-break"><%= perfil.email %></div>
         </div>
         <span class="badge rounded-pill bg-success-subtle text-success-emphasis border ms-auto d-none d-sm-inline">
-          <i class="bi bi-patch-check-fill me-1"></i>Cliente
+          <i class="bi bi-patch-check-fill me-1"></i><%= ehPJ ? 'Cliente empresa' : 'Cliente' %>
         </span>
       </div>
     </div>
+
+    <!-- mensagens de sucesso/erro -->
+    <div id="mensagemPerfil" class="alert d-none" role="alert"></div>
 
     <div class="row g-4">
 
@@ -52,17 +31,17 @@
           <div class="card-body p-3">
             <div class="nav flex-column nav-pills gap-1" id="menuPerfil" role="tablist" style="--bs-nav-pills-link-active-bg: var(--bs-success);">
               <button class="nav-link active rounded-3 text-start d-flex align-items-center gap-3 px-3 py-3" id="abaDados" data-bs-toggle="pill" data-bs-target="#dados" type="button" role="tab">
-                <i class="bi bi-person fs-5"></i>Dados pessoais
+                <i class="bi bi-person fs-5"></i><%= ehPJ ? 'Dados da empresa' : 'Dados pessoais' %>
               </button>
               <button class="nav-link rounded-3 text-start d-flex align-items-center gap-3 px-3 py-3" id="abaEnderecos" data-bs-toggle="pill" data-bs-target="#enderecos" type="button" role="tab">
                 <i class="bi bi-house-door fs-5"></i>Endereços
               </button>
-              <button class="nav-link rounded-3 text-start d-flex align-items-center gap-3 px-3 py-3" id="abaDevolucoes" data-bs-toggle="pill" data-bs-target="#devolucoes" type="button" role="tab">
-                <i class="bi bi-arrow-return-left fs-5"></i>Devoluções
-                <% if (devolucoes && devolucoes.length > 0) { %>
-                  <span class="badge rounded-pill bg-secondary ms-auto"><%= devolucoes.length %></span>
-                <% } %>
+              <button class="nav-link rounded-3 text-start d-flex align-items-center gap-3 px-3 py-3" id="abaSenha" data-bs-toggle="pill" data-bs-target="#senha" type="button" role="tab">
+                <i class="bi bi-shield-lock fs-5"></i>Alterar senha
               </button>
+              <a class="nav-link rounded-3 text-start d-flex align-items-center gap-3 px-3 py-3" href="/pedidos">
+                <i class="bi bi-bag fs-5"></i>Meus pedidos
+              </a>
             </div>
 
             <hr class="my-3">
@@ -78,63 +57,54 @@
       <div class="col-lg-8">
         <div class="tab-content">
 
-          <!-- DADOS PESSOAIS -->
+          <!-- DADOS CADASTRAIS -->
           <div class="tab-pane fade show active" id="dados" role="tabpanel">
             <div class="card border-0 shadow-sm">
               <div class="card-body p-4">
-                <h5 class="text-success fw-bold mb-4">
-                  <i class="bi bi-person-vcard me-2"></i>Dados pessoais
-                </h5>
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                  <h5 class="text-success fw-bold mb-0">
+                    <i class="bi bi-person-vcard me-2"></i><%= ehPJ ? 'Dados da empresa' : 'Dados pessoais' %>
+                  </h5>
+                  <button type="button" class="btn btn-success btn-sm rounded-pill px-3" id="btnAlterarDados">
+                    <i class="bi bi-pencil-square me-1"></i>Alterar dados cadastrais
+                  </button>
+                </div>
 
                 <div class="row g-4">
-                  <div class="col-md-6 d-flex align-items-center gap-3">
-                    <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;">
-                      <i class="bi bi-person fs-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-secondary small">Nome completo</div>
-                      <div class="fw-semibold text-break" id="nome"><%= perfil.nome %></div>
-                    </div>
+                <% if (ehPJ) { %>
+                  <div class="col-md-6">
+                    <div class="text-secondary small">Razão social</div>
+                    <div class="fw-semibold text-break"><%= perfil.razao_social %></div>
                   </div>
-
-                  <div class="col-md-6 d-flex align-items-center gap-3">
-                    <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;">
-                      <i class="bi bi-card-text fs-5"></i>
-                    </div>
-                    <div>
-                      <div class="text-secondary small">CPF</div>
-                      <div class="fw-semibold" id="cpf"><%= perfil.cpf %></div>
-                    </div>
+                  <div class="col-md-6">
+                    <div class="text-secondary small">Nome fantasia</div>
+                    <div class="fw-semibold text-break"><%= perfil.nome_fantasia || '-' %></div>
                   </div>
-
-                  <div class="col-md-6 d-flex align-items-center gap-3">
-                    <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;">
-                      <i class="bi bi-calendar-event fs-5"></i>
-                    </div>
-                    <div>
-                      <div class="text-secondary small">Data de nascimento</div>
-                      <div class="fw-semibold" id="nascimento"><%= perfil.nascimento %></div>
-                    </div>
+                  <div class="col-md-6">
+                    <div class="text-secondary small">CNPJ</div>
+                    <div class="fw-semibold"><%= perfil.cnpj %></div>
                   </div>
-
-                  <div class="col-md-6 d-flex align-items-center gap-3">
-                    <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;">
-                      <i class="bi bi-telephone fs-5"></i>
-                    </div>
-                    <div>
-                      <div class="text-secondary small">Telefone</div>
-                      <div class="fw-semibold" id="telefone"><%= perfil.telefone %></div>
-                    </div>
+                <% } else { %>
+                  <div class="col-md-6">
+                    <div class="text-secondary small">Nome completo</div>
+                    <div class="fw-semibold text-break"><%= perfil.nome %></div>
                   </div>
-
-                  <div class="col-12 d-flex align-items-center gap-3">
-                    <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;">
-                      <i class="bi bi-envelope fs-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-secondary small">E-mail</div>
-                      <div class="fw-semibold text-break" id="email"><%= perfil.email %></div>
-                    </div>
+                  <div class="col-md-6">
+                    <div class="text-secondary small">CPF</div>
+                    <div class="fw-semibold"><%= perfil.cpf %></div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="text-secondary small">Data de nascimento</div>
+                    <div class="fw-semibold"><%= perfil.nascimentoBr || '-' %></div>
+                  </div>
+                <% } %>
+                  <div class="col-md-6">
+                    <div class="text-secondary small">Telefone</div>
+                    <div class="fw-semibold"><%= perfil.telefone || '-' %></div>
+                  </div>
+                  <div class="col-12">
+                    <div class="text-secondary small">E-mail</div>
+                    <div class="fw-semibold text-break"><%= perfil.email %></div>
                   </div>
                 </div>
               </div>
@@ -145,15 +115,20 @@
           <div class="tab-pane fade" id="enderecos" role="tabpanel">
             <div class="card border-0 shadow-sm">
               <div class="card-body p-4">
-                <h5 class="text-success fw-bold mb-4">
-                  <i class="bi bi-geo-alt me-2"></i>Endereços
-                </h5>
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                  <h5 class="text-success fw-bold mb-0">
+                    <i class="bi bi-geo-alt me-2"></i>Endereços
+                  </h5>
+                  <button type="button" class="btn btn-success btn-sm rounded-pill px-3" id="btnNovoEndereco">
+                    <i class="bi bi-plus-circle me-1"></i>Novo endereço
+                  </button>
+                </div>
 
                 <% if (enderecos.length == 0) { %>
                   <div class="text-center py-4">
                     <i class="bi bi-geo-alt text-success opacity-50" style="font-size:3rem;"></i>
                     <h6 class="fw-bold mt-2">Nenhum endereço cadastrado</h6>
-                    <p class="text-secondary mb-0">Seu endereço é salvo quando você faz o primeiro pedido.</p>
+                    <p class="text-secondary mb-0">Cadastre um endereço ou ele será salvo no seu primeiro pedido.</p>
                   </div>
                 <% } %>
 
@@ -176,7 +151,19 @@
                         <div class="text-secondary small">
                           <%= e.bairro %><% if (e.bairro) { %> - <% } %><%= e.cidade %>/<%= e.uf %>
                         </div>
-                        <div class="text-secondary small">CEP <%= e.cep %></div>
+                        <div class="text-secondary small mb-2">CEP <%= e.cep %></div>
+
+                        <button type="button" class="btn btn-outline-success btn-sm rounded-pill btnAlterarEndereco"
+                                data-id="<%= e.id_endereco %>"
+                                data-cep="<%= e.cep %>"
+                                data-logradouro="<%= e.logradouro %>"
+                                data-numero="<%= e.numero || '' %>"
+                                data-complemento="<%= e.complemento || '' %>"
+                                data-bairro="<%= e.bairro || '' %>"
+                                data-cidade="<%= e.cidade %>"
+                                data-uf="<%= e.uf %>">
+                          <i class="bi bi-pencil me-1"></i>Alterar endereço
+                        </button>
                       </div>
                     </div>
                   <% }); %>
@@ -185,74 +172,38 @@
             </div>
           </div>
 
-          <!-- DEVOLUÇÕES -->
-          <div class="tab-pane fade" id="devolucoes" role="tabpanel">
+          <!-- ALTERAR SENHA (só o próprio cliente) -->
+          <div class="tab-pane fade" id="senha" role="tabpanel">
             <div class="card border-0 shadow-sm">
               <div class="card-body p-4">
                 <h5 class="text-success fw-bold mb-4">
-                  <i class="bi bi-arrow-return-left me-2"></i>Devoluções
+                  <i class="bi bi-shield-lock me-2"></i>Alterar senha
                 </h5>
 
-                <% if (!devolucoes || devolucoes.length == 0) { %>
-                  <div class="text-center py-4">
-                    <i class="bi bi-arrow-return-left text-success opacity-50" style="font-size:3rem;"></i>
-                    <h6 class="fw-bold mt-2">Nenhuma devolução</h6>
-                    <p class="text-secondary mb-0">Quando você solicitar uma devolução, ela aparecerá aqui.</p>
-                  </div>
-                <% } %>
-
-                <div class="d-flex flex-column gap-3">
-                  <% (devolucoes || []).forEach(function (d) {
-                       let st = String(d.status || '').toLowerCase();
-                       let corStatus = 'warning';
-                       if (st.indexOf('aprov') >= 0 || st.indexOf('conclu') >= 0 || st.indexOf('reembols') >= 0) {
-                         corStatus = 'success';
-                       } else if (st.indexOf('recus') >= 0 || st.indexOf('neg') >= 0 || st.indexOf('cancel') >= 0) {
-                         corStatus = 'danger';
-                       }
-                  %>
-                    <div class="border rounded-3 p-3">
-                      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                        <div>
-                          <div class="fw-semibold">
-                            Devolução #<%= d.id_devolucao %>
-                            <span class="text-secondary fw-normal">· Pedido #<%= d.id_pedido %></span>
-                          </div>
-                          <% if (d.data) { %>
-                            <div class="text-secondary small">
-                              <i class="bi bi-calendar-event me-1"></i><%= d.data %>
-                            </div>
-                          <% } %>
-                        </div>
-                        <span class="badge rounded-pill text-bg-<%= corStatus %>">
-                          <%= d.status || 'Em análise' %>
-                        </span>
-                      </div>
-
-                      <% if (d.motivo) { %>
-                        <div class="small mb-2">
-                          <span class="text-secondary">Motivo:</span> <%= d.motivo %>
-                        </div>
-                      <% } %>
-
-                      <% if (Array.isArray(d.itens) && d.itens.length > 0) { %>
-                        <ul class="small mb-0 ps-3">
-                          <% d.itens.forEach(function (it) { %>
-                            <% if (typeof it === 'object' && it !== null) { %>
-                              <li>
-                                <%= it.nome || it.produto || 'Item' %><% if (it.quantidade || it.qntd) { %> × <%= it.quantidade || it.qntd %><% } %>
-                              </li>
-                            <% } else { %>
-                              <li><%= it %></li>
-                            <% } %>
-                          <% }); %>
-                        </ul>
-                      <% } else if (d.itens) { %>
-                        <div class="small text-secondary"><%= d.itens %></div>
-                      <% } %>
+                <form id="formSenha" novalidate>
+                  <div class="row g-3">
+                    <div class="col-md-12">
+                      <label for="senhaAtual" class="form-label">Senha atual *</label>
+                      <input type="password" class="form-control" id="senhaAtual" autocomplete="current-password">
+                      <div class="invalid-feedback">Informe a senha atual.</div>
                     </div>
-                  <% }); %>
-                </div>
+                    <div class="col-md-6">
+                      <label for="senhaNova" class="form-label">Nova senha *</label>
+                      <input type="password" class="form-control" id="senhaNova" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+                      <div class="invalid-feedback">A senha deve ter pelo menos 6 caracteres.</div>
+                    </div>
+                    <div class="col-md-6">
+                      <label for="senhaConf" class="form-label">Confirmar nova senha *</label>
+                      <input type="password" class="form-control" id="senhaConf" autocomplete="new-password">
+                      <div class="invalid-feedback">As senhas precisam ser iguais.</div>
+                    </div>
+                  </div>
+                  <div class="text-end mt-4">
+                    <button type="submit" class="btn btn-success rounded-pill px-4" id="btnSalvarSenha">
+                      <i class="bi bi-check-circle me-1"></i>Salvar nova senha
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           </div>
@@ -263,11 +214,141 @@
     </div>
   </main>
 
-  <!-- RODAPÉ -->
-  <footer class="text-center text-secondary small py-4">
-    &copy; GreenGo - Hortifruti
-  </footer>
+  <!-- MODAL: alterar dados cadastrais -->
+  <div class="modal fade" id="modalDados" tabindex="-1" aria-labelledby="tituloModalDados" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <form class="modal-content border-0" id="formDados" novalidate>
+        <div class="modal-header border-0">
+          <h5 class="modal-title text-success fw-bold" id="tituloModalDados">
+            <i class="bi bi-pencil-square me-1"></i>Alterar dados cadastrais
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="tipoCliente" value="<%= perfil.tipo %>">
+          <div class="alert alert-danger d-none" id="erroDados"></div>
+          <div class="row g-3">
+          <% if (ehPJ) { %>
+            <div class="col-12">
+              <label for="dadRazao" class="form-label">Razão social *</label>
+              <input type="text" class="form-control" id="dadRazao" maxlength="180" value="<%= perfil.razao_social %>">
+              <div class="invalid-feedback">Informe a razão social.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="dadFantasia" class="form-label">Nome fantasia</label>
+              <input type="text" class="form-control" id="dadFantasia" maxlength="150" value="<%= perfil.nome_fantasia %>">
+            </div>
+            <div class="col-md-6">
+              <label for="dadCnpj" class="form-label">CNPJ *</label>
+              <input type="text" class="form-control" id="dadCnpj" maxlength="18" value="<%= perfil.cnpj %>">
+              <div class="invalid-feedback">Informe um CNPJ válido.</div>
+            </div>
+          <% } else { %>
+            <div class="col-12">
+              <label for="dadNome" class="form-label">Nome completo *</label>
+              <input type="text" class="form-control" id="dadNome" maxlength="150" value="<%= perfil.nome %>">
+              <div class="invalid-feedback">Digite nome e sobrenome, somente letras.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="dadCpf" class="form-label">CPF *</label>
+              <input type="text" class="form-control" id="dadCpf" maxlength="14" value="<%= perfil.cpf %>">
+              <div class="invalid-feedback">Informe um CPF válido.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="dadNascimento" class="form-label">Data de nascimento *</label>
+              <input type="date" class="form-control" id="dadNascimento" min="1920-01-01" max="<%= hoje %>" value="<%= perfil.nascimento %>">
+              <div class="invalid-feedback">Informe uma data entre 1920 e hoje.</div>
+            </div>
+          <% } %>
+            <div class="col-md-6">
+              <label for="dadEmail" class="form-label">E-mail *</label>
+              <input type="email" class="form-control" id="dadEmail" maxlength="150" value="<%= perfil.email %>">
+              <div class="invalid-feedback">Informe um e-mail válido.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="dadTelefone" class="form-label">Telefone</label>
+              <input type="text" class="form-control" id="dadTelefone" maxlength="15" value="<%= perfil.telefone %>">
+              <div class="invalid-feedback">Telefone incompleto.</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-success rounded-pill px-4" id="btnSalvarDados">
+            <i class="bi bi-check-circle me-1"></i>Salvar alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+  <!-- MODAL: novo / alterar endereço -->
+  <div class="modal fade" id="modalEndereco" tabindex="-1" aria-labelledby="tituloModalEndereco" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <form class="modal-content border-0" id="formEndereco" novalidate>
+        <div class="modal-header border-0">
+          <h5 class="modal-title text-success fw-bold" id="tituloModalEndereco">
+            <i class="bi bi-geo-alt me-1"></i><span id="textoTituloEndereco">Novo endereço</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="endId" value="0">
+          <div class="alert alert-danger d-none" id="erroEndereco"></div>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label for="endCep" class="form-label">CEP *</label>
+              <input type="text" class="form-control" id="endCep" maxlength="9" placeholder="00000-000">
+              <div class="invalid-feedback">Informe o CEP completo.</div>
+              <div class="form-text text-danger" id="erroCep"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="endRua" class="form-label">Endereço *</label>
+              <input type="text" class="form-control" id="endRua" maxlength="150">
+              <div class="invalid-feedback">Informe o endereço.</div>
+            </div>
+            <div class="col-md-3">
+              <label for="endNumero" class="form-label">Número *</label>
+              <input type="text" class="form-control" id="endNumero" maxlength="20">
+              <div class="invalid-feedback">Informe o número.</div>
+            </div>
+            <div class="col-md-4">
+              <label for="endBairro" class="form-label">Bairro *</label>
+              <input type="text" class="form-control" id="endBairro" maxlength="100">
+              <div class="invalid-feedback">Informe o bairro.</div>
+            </div>
+            <div class="col-md-4">
+              <label for="endCidade" class="form-label">Cidade *</label>
+              <input type="text" class="form-control" id="endCidade" maxlength="100">
+              <div class="invalid-feedback">Informe a cidade.</div>
+            </div>
+            <div class="col-md-4">
+              <label for="endUf" class="form-label">Estado *</label>
+              <select class="form-select" id="endUf">
+                <option value="">UF</option>
+                <% ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].forEach(function (uf) { %>
+                  <option value="<%= uf %>"><%= uf %></option>
+                <% }); %>
+              </select>
+              <div class="invalid-feedback">Selecione o estado.</div>
+            </div>
+            <div class="col-12">
+              <label for="endComplemento" class="form-label">Complemento</label>
+              <input type="text" class="form-control" id="endComplemento" maxlength="100" placeholder="Ex: Apto 2">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-success rounded-pill px-4" id="btnSalvarEndereco">
+            <i class="bi bi-check-circle me-1"></i>Salvar endereço
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RODAPÉ -->
+
+  <script src="/js/validacao/validacoes.js"></script>
+  <script src="/js/perfil/perfil.js"></script>

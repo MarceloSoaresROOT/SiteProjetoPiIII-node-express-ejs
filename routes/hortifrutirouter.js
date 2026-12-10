@@ -17,5 +17,4 @@ router.get('/gestao-produtos', autenticar,
 router.post('/cadastrar', pessoa.cadastrar)
 router.post('/cliente/login', login.loginCliente)
 
-
 module.exports = router;

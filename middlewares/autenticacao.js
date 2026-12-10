@@ -1,8 +1,4 @@
-// -------------------------------------------------
 // Middleware de autenticação
-// Colocado antes das rotas da área de Gestão:
-// só passa quem fez login como funcionário.
-// -------------------------------------------------
 function autenticar(req, res, next) {
 
     // já está logado: segue para a rota
@@ -10,9 +6,7 @@ function autenticar(req, res, next) {
         return next();
     }
 
-    // Chamadas feitas por fetch (POST com JSON):
-    // responde no mesmo formato que as telas
-    // já esperam { ok, msg }
+    // Chamadas feitas por fetch (POST com JSON)
     if (req.method != "GET") {
         return res.status(401).send({
             ok: false,
@@ -20,8 +14,7 @@ function autenticar(req, res, next) {
         });
     }
 
-    // Guarda a página que ele tentou abrir para
-    // voltar nela depois do login
+    // Guarda a página que ele tentou abrir para voltar nela depois do login
     req.session.voltarPara = req.originalUrl;
 
     res.redirect("/login");
@@ -34,9 +27,7 @@ function autenticarCliente(req, res, next) {
         return next();
     }
 
-    // Chamadas feitas por fetch (POST com JSON):
-    // responde no mesmo formato que as telas
-    // já esperam { ok, msg }
+    // Chamadas feitas por fetch (POST com JSON)
     if (req.method != "GET") {
         return res.status(401).send({
             ok: false,
@@ -44,8 +35,7 @@ function autenticarCliente(req, res, next) {
         });
     }
 
-    // Guarda a página que ele tentou abrir para
-    // voltar nela depois do login
+    // Guarda a página que ele tentou abrir para voltar nela depois do login
     req.session.voltarPara = req.originalUrl;
 
     res.redirect("/");

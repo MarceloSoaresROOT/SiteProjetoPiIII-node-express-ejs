@@ -6,11 +6,9 @@ const ContaReceber = require("../models/contaReceberModel");
 
 const FORMAS = ["PIX", "CARTAO_CREDITO", "CARTAO_DEBITO", "BOLETO", "DINHEIRO"];
 
-class PagamentoController
-{
+class PagamentoController {
     // GET /pedidos/:id/pagamento
-    async tela(req, res)
-    {
+    async tela(req, res) {
         try {
             let pedido = await new Pedido().obter(req.params.id);
 
@@ -20,7 +18,6 @@ class PagamentoController
 
             // só pedidos pendentes seguem no fluxo de compra
             if (String(pedido.status).toLowerCase() !== "pendente") {
-                console.log("pagamento: pedido " + pedido.id_pedido + " está com status '" + pedido.status + "', voltando para os itens");
                 return res.redirect("/pedidos/" + pedido.id_pedido);
             }
 
@@ -28,7 +25,6 @@ class PagamentoController
             let entrega = await new Entrega().obterPorPedido(pedido.id_pedido);
 
             if (entrega == null) {
-                console.log("pagamento: nenhuma entrega encontrada para o pedido " + pedido.id_pedido + ", voltando para a entrega");
                 return res.redirect("/pedidos/" + pedido.id_pedido + "/entrega");
             }
 
@@ -36,7 +32,7 @@ class PagamentoController
             let itens = await new item_pedido().listarPorPedido(pedido.id_pedido);
             let conta = await new ContaReceber().obterPorPedido(pedido.id_pedido);
 
-            res.render("pagamento/pagamentoTela", { pedido, itens, entrega, endereco, conta });
+            res.render("pagamento/pagamentoTela", { pedido, itens, entrega, endereco, conta, layout: "layoutLoja" });
         } catch (erro) {
             console.log(erro);
             res.status(500).send("Erro ao abrir a tela de pagamento.");
@@ -44,8 +40,7 @@ class PagamentoController
     }
 
     // POST /pedidos/pagamento
-    async gravar(req, res)
-    {
+    async gravar(req, res) {
         let ok = true;
         let msg = "";
 
@@ -111,8 +106,7 @@ class PagamentoController
     }
 
     // GET /contas-receber  (gestão): lista os recebimentos
-    async listarContas(req, res)
-    {
+    async listarContas(req, res) {
         try {
             let contas = await new ContaReceber().listar();
 
@@ -123,10 +117,8 @@ class PagamentoController
         }
     }
 
-    // Uso da GESTÃO (funcionário): confirma que o dinheiro entrou e marca o pedido como pago.
-    // Não registre essa rota publicamente: só depois que a gestão tiver login de funcionário.
-    async confirmarRecebimento(req, res)
-    {
+    // Gestão: confirma que o dinheiro entrou e marca o pedido como pago
+    async confirmarRecebimento(req, res) {
         let ok = true;
         let msg = "";
 

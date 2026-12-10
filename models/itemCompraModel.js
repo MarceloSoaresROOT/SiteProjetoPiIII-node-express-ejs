@@ -1,11 +1,4 @@
-// Item de uma compra: cada item gera um LOTE novo
-// (tb_item_compra + tb_lote)
-//
-// ATENÇÃO: na tb_item_compra, itens_valor guarda o
-// CUSTO UNITÁRIO pago ao fornecedor.
-// (diferente da tb_item_pedido, onde itens_valor é
-//  o total da linha e o unitário fica em
-//  item_valorUnitario)
+// Item de uma compra: cada item tem o seu LOTE (tb_item_compra + tb_lote)
 class ItemCompraModel {
 
     #id_produto;
@@ -15,10 +8,11 @@ class ItemCompraModel {
     #data_validade;
     #quantidade;
     #custo_unitario;
+    #preco_venda;
 
     constructor(id_produto, nome_produto, id_lote,
-                numero_lote, data_validade,
-                quantidade, custo_unitario) {
+        numero_lote, data_validade,
+        quantidade, custo_unitario) {
         this.#id_produto = id_produto;
         this.#nome_produto = nome_produto;
         this.#id_lote = id_lote;
@@ -26,6 +20,7 @@ class ItemCompraModel {
         this.#data_validade = data_validade;
         this.#quantidade = quantidade;
         this.#custo_unitario = custo_unitario;
+        this.#preco_venda = 0;
     }
 
     get id_produto() { return this.#id_produto; }
@@ -49,14 +44,17 @@ class ItemCompraModel {
     get custo_unitario() { return this.#custo_unitario; }
     set custo_unitario(v) { this.#custo_unitario = v; }
 
+    // preço de venda (informado no Registrar lote)
+    get preco_venda() { return this.#preco_venda; }
+    set preco_venda(v) { this.#preco_venda = v; }
+
     // quantidade x custo unitário
     subtotal() {
         let valor = this.#quantidade * this.#custo_unitario;
         return Math.round(valor * 100) / 100;
     }
 
-    // Usado quando o item é enviado como JSON
-    // (campos privados # não aparecem sozinhos)
+    // Usado quando o item é enviado como JSON (campos privados # não aparecem sozinhos)
     toJSON() {
         return {
             id_produto: this.#id_produto,
@@ -66,6 +64,7 @@ class ItemCompraModel {
             data_validade: this.#data_validade,
             quantidade: this.#quantidade,
             custo_unitario: this.#custo_unitario,
+            preco_venda: this.#preco_venda,
             subtotal: this.subtotal()
         };
     }

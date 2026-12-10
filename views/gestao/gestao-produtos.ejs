@@ -1,14 +1,3 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GreenGo - Gestão</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="/css/tema-greengo.css">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-
   <style>
     body { background: #f6f8f5; }
     .card-soft { border: 0; border-radius: 18px; box-shadow: 0 10px 26px rgba(20, 83, 45, 0.08); }
@@ -65,38 +54,6 @@
     }
     .card-gestao-link .acessar-gestao i { transition: .2s; }
   </style>
-
-</head>
-<body>
-
-<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
-  <div class="container">
-    <a class="navbar-brand fw-bold text-success d-flex align-items-center" href="/">
-      <img src="/imagens-produtos/imagens/img-site/logo-greengo.jpg" alt="Logo GreenGo" width="45" height="45" class="rounded me-2">
-      GreenGo
-    </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuGestao">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="menuGestao">
-      <ul class="navbar-nav ms-auto">
-        <li class="nav-item"><a class="nav-link" href="/">Início</a></li>
-        <li class="nav-item"><a class="nav-link" href="/gestao-produtos">Gestão</a></li>
-        <% if (funcionarioLogado) { %>
-          <li class="nav-item d-flex align-items-center ms-lg-3">
-            <span class="text-muted small me-2">
-              <i class="bi bi-person-circle"></i>
-              <%= funcionarioLogado.nome %>
-            </span>
-            <a href="/logout" class="btn btn-sm btn-outline-success rounded-pill px-3">
-              <i class="bi bi-box-arrow-right"></i> Sair
-            </a>
-          </li>
-        <% } %>
-      </ul>
-    </div>
-  </div>
-</nav>
 
 <header class="bg-white border-bottom py-4">
   <div class="container text-center">
@@ -246,9 +203,10 @@
         <div class="card h-100 card-soft card-gestao-link">
           <div class="card-body d-flex flex-column">
             <span class="icone-gestao mb-3"><i class="bi bi-trash3"></i></span>
-            <h5 class="card-title text-success fw-bold">Efetuar descarte</h5>
+            <h5 class="card-title text-success fw-bold">Descarte / Devolução</h5>
             <p class="card-text text-muted">
-              Retire do estoque os lotes vencidos, avariados ou impróprios.
+              Descarte lotes vencidos ou impróprios e registre devoluções
+              (desistência da compra) que voltam ao estoque.
             </p>
             <span class="acessar-gestao mt-auto">Acessar <i class="bi bi-arrow-right"></i></span>
           </div>
@@ -256,14 +214,14 @@
       </a>
     </div>
 
-    <div class="col-md-6 col-xl-3">
+    <div class="col-md-6 col-xl-4">
       <a href="/contas-receber" class="text-decoration-none">
         <div class="card h-100 card-soft card-gestao-link">
           <div class="card-body d-flex flex-column">
             <span class="icone-gestao mb-3"><i class="bi bi-receipt"></i></span>
             <h5 class="card-title text-success fw-bold">Contas a Receber</h5>
             <p class="card-text text-muted">
-              Confirme o Pagamento.
+              Confirme o pagamento dos pedidos.
             </p>
             <span class="acessar-gestao mt-auto">Acessar <i class="bi bi-arrow-right"></i></span>
           </div>
@@ -293,13 +251,3 @@
   </section>
 
 </main>
-
-<footer class="bg-success text-white text-center py-3 mt-5">
-  <p class="mb-0">GreenGo © 2026</p>
-</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="js/validacao/gestao.js"></script>
-
-</body>
-</html>

@@ -3,9 +3,10 @@ const clientesModel = require("../models/clientesModel");
 // Lê os campos enviados pelo fetch (tira os espaços das pontas)
 function lerCampos(body) {
     let campos = {};
-    let nomes = ["nome", "cpf", "nascimento", "email", "senha",
-                 "telefone", "ativo", "cep", "logradouro", "numero",
-                 "complemento", "bairro", "cidade", "uf"];
+    let nomes = ["tipo", "nome", "cpf", "nascimento", "razao_social",
+        "nome_fantasia", "cnpj", "email", "senha",
+        "telefone", "ativo", "cep", "logradouro", "numero",
+        "complemento", "bairro", "cidade", "uf"];
 
     for (let i = 0; i < nomes.length; i++) {
         let valor = body[nomes[i]];
@@ -20,13 +21,7 @@ function texto(valor) {
     return valor != null ? String(valor).trim() : "";
 }
 
-// Confere os campos.
-// Devolve "" se estiver tudo certo ou a mensagem de erro.
-//
-// atual = null    -> cadastro: valida todos os campos
-// atual = cliente -> edição: só valida o que o usuário
-//                    ALTEROU; o que ficou igual é gravado
-//                    como já estava no banco
+// Confere os campos
 function validarCampos(c, atual) {
     let hoje = clientesModel.formatarData(new Date());
     let cadastrando = atual == null;
@@ -37,37 +32,43 @@ function validarCampos(c, atual) {
         return texto(c[campo]) != texto(atual[campo]);
     }
 
-    if (mudou("nome") && c.nome.length < 3) {
-        return "Informe o nome completo.";
+    if (c.tipo == "PJ") {
+        if (mudou("razao_social") && c.razao_social.length < 3) {
+            return "Informe a razão social.";
+        }
+        if (mudou("cnpj") && c.cnpj.length != 18) {
+            return "Informe um CNPJ válido.";
+        }
     }
-    if (mudou("cpf") && c.cpf.length != 14) {
-        return "Informe um CPF válido.";
-    }
-    if (mudou("nascimento") && (c.nascimento == "" ||
-        c.nascimento < "1920-01-01" || c.nascimento > hoje)) {
-        return "Informe uma data de nascimento válida.";
+    else {
+        if (mudou("nome") && c.nome.length < 3) {
+            return "Informe o nome completo.";
+        }
+        if (mudou("cpf") && c.cpf.length != 14) {
+            return "Informe um CPF válido.";
+        }
+        if (mudou("nascimento") && (c.nascimento == "" ||
+            c.nascimento < "1920-01-01" || c.nascimento > hoje)) {
+            return "Informe uma data de nascimento válida.";
+        }
     }
     if (mudou("email") && c.email.indexOf("@") <= 0) {
         return "Informe um e-mail válido.";
     }
-    // senha: obrigatória no cadastro; na edição, em branco
-    // mantém a senha atual
+    // senha: só no cadastro
     if (cadastrando && c.senha.length < 6) {
-        return "A senha deve ter pelo menos 6 caracteres.";
-    }
-    if (!cadastrando && c.senha != "" && c.senha.length < 6) {
         return "A senha deve ter pelo menos 6 caracteres.";
     }
     if (c.ativo != "S" && c.ativo != "N") {
         return "Informe o status do cliente.";
     }
 
-    // ----- endereço -----
+    // endereço
     let semEndereco = c.cep == "" && c.logradouro == "" &&
         c.numero == "" && c.bairro == "" && c.cidade == "" &&
         c.uf == "";
 
-    // edição de quem não tinha endereço e continuou sem: tudo certo
+    // edição de quem não tinha endereço e continuou sem
     if (!cadastrando && !atual.id_endereco && semEndereco) {
         return "";
     }
@@ -131,7 +132,11 @@ class clientesController {
                 ok: true,
                 cliente: {
                     id_pessoa: cliente.id_pessoa,
+                    tipo: cliente.tipo,
                     nome: cliente.nome,
+                    razao_social: cliente.razao_social,
+                    nome_fantasia: cliente.nome_fantasia,
+                    cnpj: cliente.cnpj,
                     cpf: cliente.cpf,
                     nascimento: cliente.nascimento,
                     email: cliente.email,
@@ -156,6 +161,7 @@ class clientesController {
     // Cadastrar novo cliente
     async cadastrar(req, res) {
         let c = lerCampos(req.body);
+        if (c.tipo != "PJ") c.tipo = "PF";
 
         let erro = validarCampos(c, null);
         if (erro != "") {
@@ -170,15 +176,21 @@ class clientesController {
             return;
         }
 
-        if (await cliente.existeCpf(c.cpf, 0)) {
+        if (c.tipo == "PF" && await cliente.existeCpf(c.cpf, 0)) {
             res.send({ ok: false, msg: "Esse CPF já está cadastrado!" });
+            return;
+        }
+
+        if (c.tipo == "PJ" && await cliente.existeCnpj(c.cnpj, 0)) {
+            res.send({ ok: false, msg: "Esse CNPJ já está cadastrado!" });
             return;
         }
 
         cliente = new clientesModel(0, c.nome, c.cpf, c.nascimento,
             c.email, c.senha, c.telefone || null, c.ativo,
             0, c.cep, c.logradouro, c.numero, c.complemento || null,
-            c.bairro, c.cidade, c.uf);
+            c.bairro, c.cidade, c.uf,
+            c.tipo, c.razao_social, c.nome_fantasia, c.cnpj);
 
         try {
             await cliente.gravar();
@@ -211,6 +223,9 @@ class clientesController {
             return;
         }
 
+        // o tipo (PF/PJ) vem do banco: não muda na edição
+        c.tipo = atual.tipo;
+
         let erro = validarCampos(c, atual);
         if (erro != "") {
             res.send({ ok: false, msg: erro });
@@ -225,16 +240,22 @@ class clientesController {
             return;
         }
 
-        if (await cliente.existeCpf(c.cpf, id)) {
+        if (c.tipo == "PF" && await cliente.existeCpf(c.cpf, id)) {
             res.send({ ok: false, msg: "Esse CPF já é de outra pessoa!" });
+            return;
+        }
+
+        if (c.tipo == "PJ" && await cliente.existeCnpj(c.cnpj, id)) {
+            res.send({ ok: false, msg: "Esse CNPJ já é de outra empresa!" });
             return;
         }
 
         // o id do endereço vem do banco, não da tela
         cliente = new clientesModel(id, c.nome, c.cpf, c.nascimento,
-            c.email, c.senha, c.telefone || null, c.ativo,
+            c.email, "", c.telefone || null, c.ativo,
             atual.id_endereco || 0, c.cep, c.logradouro, c.numero,
-            c.complemento || null, c.bairro, c.cidade, c.uf);
+            c.complemento || null, c.bairro, c.cidade, c.uf,
+            c.tipo, c.razao_social, c.nome_fantasia, c.cnpj);
 
         try {
             await cliente.gravar();

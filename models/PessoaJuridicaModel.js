@@ -2,12 +2,7 @@ const Database = require("../db/database");
 
 const conexao = new Database();
 
-// Fornecedor = pessoa jurídica (PJ)
-// Um fornecedor grava em 3 tabelas:
-//   tb_pessoa           (e-mail, telefone, ativo)
-//   tb_pessoa_juridica  (razão social, nome fantasia, cnpj)
-//   tb_endereco         (endereço principal)
-// O fornecedor não faz login: a senha é gravada vazia.
+// Fornecedor = pessoa jurídica com tipo_cadastro = 'FORNECEDOR'
 class PessoaJuridicaModel {
 
     #id_pessoa;
@@ -72,8 +67,8 @@ class PessoaJuridicaModel {
     set uf(v) { this.#uf = v; }
 
     constructor(id_pessoa, razao_social, nome_fantasia, cnpj, email,
-                telefone, ativo, id_endereco, cep, logradouro,
-                numero, complemento, bairro, cidade, uf) {
+        telefone, ativo, id_endereco, cep, logradouro,
+        numero, complemento, bairro, cidade, uf) {
         this.#id_pessoa = id_pessoa;
         this.#razao_social = razao_social;
         this.#nome_fantasia = nome_fantasia;
@@ -91,8 +86,7 @@ class PessoaJuridicaModel {
         this.#uf = uf;
     }
 
-    // Data de hoje no formato AAAA-MM-DD
-    // (é o formato que o input type="date" entende)
+    // Data de hoje no formato AAAA-MM-DD (é o formato que o input type="date" entende)
     static dataHoje() {
         let d = new Date();
         let mes = String(d.getMonth() + 1).padStart(2, "0");
@@ -124,7 +118,8 @@ class PessoaJuridicaModel {
                   left join tb_endereco e
                     on e.id_pessoa = p.id_pessoa
                    and e.principal = 'S'
-                 where p.tipo_pessoa = 'PJ'`;
+                 where p.tipo_pessoa = 'PJ'
+                   and pj.tipo_cadastro = 'FORNECEDOR'`;
     }
 
     // Listar todos os fornecedores
@@ -159,7 +154,6 @@ class PessoaJuridicaModel {
     }
 
     // Cadastrar (id == 0) ou alterar (id > 0)
-    // Usa transação: grava nas 3 tabelas ou não grava nada
     async gravar() {
 
         let forn = this;
@@ -168,7 +162,7 @@ class PessoaJuridicaModel {
 
             await conexao.ExecutaTransacao(async function (executar) {
 
-                // 1) tb_pessoa (fornecedor não faz login: senha vazia)
+                // 1) tb_pessoa (fornecedor não faz login, senha vazia)
                 let r = await executar(
                     `insert into tb_pessoa
                         (email, senha, telefone, tipo_pessoa, ativo)
@@ -181,20 +175,21 @@ class PessoaJuridicaModel {
                 // 2) tb_pessoa_juridica
                 await executar(
                     `insert into tb_pessoa_juridica
-                        (id_pessoa, razao_social, nome_fantasia, cnpj)
-                     values (?, ?, ?, ?)`,
+                        (id_pessoa, razao_social, nome_fantasia, cnpj,
+                         tipo_cadastro)
+                     values (?, ?, ?, ?, 'FORNECEDOR')`,
                     [idPessoa, forn.razao_social, forn.nome_fantasia,
-                     forn.cnpj]
+                        forn.cnpj]
                 );
 
-                // 3) tb_endereco (o 1º endereço é sempre o principal)
+                // 3) tb_endereco
                 await executar(
                     `insert into tb_endereco
                         (id_pessoa, cep, logradouro, numero,
                          complemento, bairro, cidade, uf, principal)
                      values (?, ?, ?, ?, ?, ?, ?, ?, 'S')`,
                     [idPessoa, forn.cep, forn.logradouro, forn.numero,
-                     forn.complemento, forn.bairro, forn.cidade, forn.uf]
+                        forn.complemento, forn.bairro, forn.cidade, forn.uf]
                 );
             });
 
@@ -210,7 +205,7 @@ class PessoaJuridicaModel {
                         set email = ?, telefone = ?, ativo = ?
                       where id_pessoa = ?`,
                     [forn.email, forn.telefone, forn.ativo,
-                     forn.id_pessoa]
+                    forn.id_pessoa]
                 );
 
                 // 2) tb_pessoa_juridica
@@ -219,13 +214,10 @@ class PessoaJuridicaModel {
                         set razao_social = ?, nome_fantasia = ?, cnpj = ?
                       where id_pessoa = ?`,
                     [forn.razao_social, forn.nome_fantasia, forn.cnpj,
-                     forn.id_pessoa]
+                    forn.id_pessoa]
                 );
 
                 // 3) tb_endereco principal
-                //    - endereço em branco: não mexe no endereço
-                //    - já tem endereço: altera
-                //    - ainda não tem: cadastra
                 if (forn.cep == null || forn.cep == "") {
                     // fornecedor sem endereço continua sem
                 }
@@ -237,8 +229,8 @@ class PessoaJuridicaModel {
                                 cidade = ?, uf = ?
                           where id_endereco = ?`,
                         [forn.cep, forn.logradouro, forn.numero,
-                         forn.complemento, forn.bairro, forn.cidade,
-                         forn.uf, forn.id_endereco]
+                        forn.complemento, forn.bairro, forn.cidade,
+                        forn.uf, forn.id_endereco]
                     );
                 }
                 else {
@@ -248,8 +240,8 @@ class PessoaJuridicaModel {
                              complemento, bairro, cidade, uf, principal)
                          values (?, ?, ?, ?, ?, ?, ?, ?, 'S')`,
                         [forn.id_pessoa, forn.cep, forn.logradouro,
-                         forn.numero, forn.complemento, forn.bairro,
-                         forn.cidade, forn.uf]
+                        forn.numero, forn.complemento, forn.bairro,
+                        forn.cidade, forn.uf]
                     );
                 }
             });
@@ -270,7 +262,7 @@ class PessoaJuridicaModel {
         return rows.length > 0;
     }
 
-    // Já existe outro fornecedor com esse CNPJ?
+    // Já existe outra pessoa jurídica (fornecedor ou cliente) com esse CNPJ?
     async existeCnpj(cnpj, idIgnorar) {
 
         let sql = `select id_pessoa from tb_pessoa_juridica

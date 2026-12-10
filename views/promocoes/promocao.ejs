@@ -1,16 +1,3 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
-  <title>GreenGo - Definir Promoção</title>
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/css/tema-greengo.css">
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-
   <style>
     body { background: #f6f8f5; }
     .card-soft {
@@ -25,7 +12,7 @@
       white-space: nowrap;
     }
     .linha-selecionada { background: #f4fff7; }
-    .campo-tabela { width: 110px; }
+    .campo-tabela { width: 120px; }
     .btn-redondo {
       width: 36px;
       height: 36px;
@@ -36,53 +23,13 @@
     }
     .modal-content { border: 0; border-radius: 18px; }
   </style>
-</head>
-<body>
-
-<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
-  <div class="container">
-    <a class="navbar-brand fw-bold text-success d-flex align-items-center"
-       href="/">
-      <img src="/imagens-produtos/imagens/img-site/logo-greengo.jpg"
-           alt="Logo GreenGo" width="45" height="45"
-           class="rounded me-2">
-      GreenGo
-    </a>
-    <button class="navbar-toggler" type="button"
-            data-bs-toggle="collapse" data-bs-target="#menuGestao">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="menuGestao">
-      <ul class="navbar-nav ms-auto">
-        <li class="nav-item">
-          <a class="nav-link" href="/">Início</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link active" href="/gestao-produtos">Gestão</a>
-        </li>
-        <% if (funcionarioLogado) { %>
-          <li class="nav-item d-flex align-items-center ms-lg-3">
-            <span class="text-muted small me-2">
-              <i class="bi bi-person-circle"></i>
-              <%= funcionarioLogado.nome %>
-            </span>
-            <a href="/logout"
-               class="btn btn-sm btn-outline-success rounded-pill px-3">
-              <i class="bi bi-box-arrow-right"></i> Sair
-            </a>
-          </li>
-        <% } %>
-      </ul>
-    </div>
-  </div>
-</nav>
 
 <header class="bg-white border-bottom py-4">
   <div class="container text-center">
     <h1 class="fw-bold text-success">Definir Promoção</h1>
     <p class="text-muted mb-2">
-      Coloque em promoção os lotes próximos do vencimento
-      para reduzir perdas.
+      Escolha os lotes que vencem no período, informe o desconto
+      de cada produto e a data da promoção (no máximo até o vencimento).
     </p>
     <a href="/gestao-produtos"
        class="btn btn-sm btn-outline-success rounded-pill px-3">
@@ -105,69 +52,23 @@
 
     <div class="card-body">
 
-      <!-- Dados da promoção -->
-      <div class="row g-3 mb-4">
-        <div class="col-lg-5">
-          <label for="descricao" class="form-label fw-semibold">
-            Descrição *
-          </label>
-          <input type="text" class="form-control" id="descricao"
-                 maxlength="200" placeholder="Ex: Queima de morangos">
-          <div class="invalid-feedback">Informe a descrição.</div>
-        </div>
-        <div class="col-sm-4 col-lg-2">
-          <label for="percentual" class="form-label fw-semibold">
-            Desconto (%) *
-          </label>
-          <input type="number" class="form-control" id="percentual"
-                 min="0.01" max="99.99" step="0.01" placeholder="Ex: 30">
-          <div class="invalid-feedback">Entre 0 e 100.</div>
-        </div>
-        <div class="col-sm-4 col-lg-2">
-          <label for="dataInicio" class="form-label fw-semibold">
-            Início *
-          </label>
-          <input type="date" class="form-control" id="dataInicio"
-                 value="<%= hoje %>" min="<%= hoje %>"
-                 data-hoje="<%= hoje %>">
-          <div class="invalid-feedback">Hoje ou depois.</div>
+      <!-- Passo 1: lotes por período de validade -->
+      <h3 class="h6 text-success fw-bold mb-3">
+        1. Escolha os lotes que vencem no período
+      </h3>
+
+      <div class="row g-3 align-items-end mb-3">
+        <div class="col-sm-4 col-lg-3">
+          <label for="validadeDe" class="form-label">Validade de</label>
+          <input type="date" class="form-control" id="validadeDe"
+                 value="<%= hoje %>" min="<%= hoje %>">
         </div>
         <div class="col-sm-4 col-lg-3">
-          <label for="dataFim" class="form-label fw-semibold">
-            Fim *
-          </label>
-          <input type="date" class="form-control" id="dataFim"
-                 min="<%= hoje %>">
-          <div class="invalid-feedback" id="erroFim">
-            Igual ou depois do início.
-          </div>
+          <label for="validadeAte" class="form-label">até</label>
+          <input type="date" class="form-control" id="validadeAte"
+                 value="<%= ateSugerido %>" min="<%= hoje %>">
+          <div class="invalid-feedback">Depois da data inicial.</div>
         </div>
-      </div>
-
-      <!-- Filtro dos lotes -->
-      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <h3 class="h6 text-success fw-bold mb-0">
-          <i class="bi bi-boxes me-1"></i> Lotes disponíveis
-        </h3>
-        <div class="input-group input-group-sm" style="width: 210px;">
-          <span class="input-group-text">Vencem em até</span>
-          <input type="number" class="form-control" id="filtroDias"
-                 value="7" min="0" step="1">
-          <span class="input-group-text">dias</span>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox"
-                 id="mostrarTodos">
-          <label class="form-check-label small" for="mostrarTodos">
-            Mostrar todos com estoque
-          </label>
-        </div>
-        <button type="button"
-                class="btn btn-sm btn-outline-success rounded-pill ms-auto"
-                id="btnRecalcular"
-                title="Volta todos os preços para o cálculo pelo %">
-          <i class="bi bi-arrow-repeat"></i> Recalcular preços pelo %
-        </button>
       </div>
 
       <div class="table-responsive">
@@ -181,8 +82,8 @@
               <th class="text-end">Estoque</th>
               <th class="text-end">Preço normal</th>
               <th>Qtd. na promoção</th>
-              <th>Preço promocional</th>
-              <th class="text-end">Desconto</th>
+              <th>Desconto (%)</th>
+              <th class="text-end">Preço promocional</th>
             </tr>
           </thead>
           <tbody id="corpoLotes">
@@ -202,7 +103,8 @@
                   data-lote="<%= l.numero_lote %>">
                 <td>
                   <input type="checkbox"
-                         class="form-check-input chkLote">
+                         class="form-check-input chkLote"
+                         aria-label="Colocar <%= l.nome %> (lote <%= l.numero_lote %>) em promoção">
                 </td>
                 <td>
                   <%= l.nome %>
@@ -230,57 +132,92 @@
                   <input type="number"
                          class="form-control form-control-sm campo-tabela txtQtd"
                          min="1" max="<%= l.quantidade_atual %>" step="1"
-                         value="<%= l.quantidade_atual %>" disabled>
+                         value="<%= l.quantidade_atual %>" disabled
+                         aria-label="Quantidade na promoção">
                   <div class="invalid-feedback">
                     1 a <%= l.quantidade_atual %>
                   </div>
                 </td>
                 <td>
                   <div class="input-group input-group-sm campo-tabela">
-                    <span class="input-group-text">R$</span>
-                    <input type="number" class="form-control txtPreco"
-                           min="0.01" step="0.01" disabled>
+                    <input type="number" class="form-control txtPercentual"
+                           min="1" max="99" step="1" placeholder="Ex: 30"
+                           disabled aria-label="Desconto em porcentagem">
+                    <span class="input-group-text">%</span>
                   </div>
-                  <div class="small text-danger d-none erroPreco">
-                    &gt; 0 e &lt; preço normal
+                  <div class="small text-danger d-none erroPercentual">
+                    De 1% a 99%
                   </div>
                 </td>
-                <td class="text-end lblDesconto text-muted">-</td>
+                <td class="text-end fw-semibold lblPrecoPromo">-</td>
               </tr>
             <% } %>
             <tr id="linhaSemLotes" class="d-none">
               <td colspan="9" class="text-center text-muted py-4">
-                Nenhum lote vence nesse prazo. Aumente os dias ou marque
-                "Mostrar todos com estoque".
+                Nenhum lote vence nesse período. Aumente a data "até".
               </td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <div class="d-flex flex-wrap justify-content-between
-                  align-items-center gap-3 mt-3">
-        <span class="text-muted">
-          Lotes selecionados:
-          <strong id="qtdSelecionados">0</strong>
-        </span>
-        <div class="d-flex gap-2">
-          <button type="button"
-                  class="btn btn-light border rounded-pill px-4"
-                  id="btnLimpar">
-            <i class="bi bi-x-circle me-1"></i> Limpar
-          </button>
-          <button type="button" class="btn btn-success rounded-pill px-4"
-                  id="btnRevisar">
-            <i class="bi bi-check2-circle me-1"></i> Revisar e salvar
-          </button>
+      <p class="text-muted mb-4">
+        Lotes selecionados:
+        <strong id="qtdSelecionados">0</strong>
+      </p>
+
+      <!-- Passo 2: dados da promoção -->
+      <h3 class="h6 text-success fw-bold mb-3">
+        2. Dados da promoção
+      </h3>
+
+      <div class="row g-3 mb-2">
+        <div class="col-lg-6">
+          <label for="descricao" class="form-label fw-semibold">
+            Descrição (opcional)
+          </label>
+          <input type="text" class="form-control" id="descricao"
+                 maxlength="200" placeholder="Ex: Queima de morangos">
         </div>
+        <div class="col-sm-6 col-lg-3">
+          <label for="dataInicio" class="form-label fw-semibold">
+            Início *
+          </label>
+          <input type="date" class="form-control" id="dataInicio"
+                 value="<%= hoje %>" min="<%= hoje %>"
+                 data-hoje="<%= hoje %>">
+          <div class="invalid-feedback">Hoje ou depois.</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <label for="dataFim" class="form-label fw-semibold">
+            Fim *
+          </label>
+          <input type="date" class="form-control" id="dataFim"
+                 min="<%= hoje %>">
+          <div class="invalid-feedback" id="erroFim">
+            Igual ou depois do início.
+          </div>
+          <div class="form-text" id="dicaFim">
+            Marque os lotes: o fim vai até o vencimento do lote que vence primeiro.
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+        <button type="button"
+                class="btn btn-light border rounded-pill px-4"
+                id="btnLimpar">
+          <i class="bi bi-x-circle me-1"></i> Limpar
+        </button>
+        <button type="button" class="btn btn-success rounded-pill px-4"
+                id="btnRevisar">
+          <i class="bi bi-check2-circle me-1"></i> Revisar e salvar
+        </button>
       </div>
 
     </div>
   </div>
 
-  <!-- ===================== PROMOÇÕES CADASTRADAS ===================== -->
   <div class="card card-soft">
     <div class="card-header bg-white border-bottom py-3">
       <h2 class="h5 mb-0 text-success">
@@ -294,7 +231,7 @@
             <tr>
               <th>Nº</th>
               <th>Descrição</th>
-              <th class="text-end">Desconto</th>
+              <th class="text-end">Desconto (máx.)</th>
               <th>Período</th>
               <th class="text-center">Lotes</th>
               <th>Status</th>
@@ -369,8 +306,6 @@
           <strong>Descrição:</strong> <span id="resumoDescricao"></span>
         </p>
         <p class="mb-3">
-          <strong>Desconto padrão:</strong> <span id="resumoPercentual"></span>
-          &nbsp;|&nbsp;
           <strong>Período:</strong> <span id="resumoPeriodo"></span>
         </p>
         <div class="table-responsive">
@@ -464,16 +399,8 @@
   </div>
 </div>
 
-<footer class="bg-success text-white text-center py-3 mt-5">
-  <p class="mb-0">GreenGo © 2026</p>
-</footer>
-
 <script>
   // lote que veio do relatório (botão "Criar promoção")
   window.LOTE_SELECIONADO = <%= loteSelecionado %>;
 </script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/js/promocao/promocao.js"></script>
-
-</body>
-</html>

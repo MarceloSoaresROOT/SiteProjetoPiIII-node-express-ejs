@@ -1,4 +1,5 @@
 const PessoaFisicaModel = require("../models/PessoaFisicaModel");
+const clientesModel = require("../models/clientesModel");
 
 class loginController {
 
@@ -12,7 +13,8 @@ class loginController {
 
         res.render("login/login", {
             erro: null,
-            email: ""
+            email: "",
+            layout: false
         });
     }
 
@@ -25,7 +27,8 @@ class loginController {
         if (email == "" || senha == "") {
             return res.render("login/login", {
                 erro: "Informe e-mail e senha.",
-                email: email
+                email: email,
+                layout: false
             });
         }
 
@@ -37,7 +40,8 @@ class loginController {
         if (logado == null) {
             return res.render("login/login", {
                 erro: "E-mail ou senha inválidos.",
-                email: email
+                email: email,
+                layout: false
             });
         }
 
@@ -58,12 +62,6 @@ class loginController {
             res.redirect("/login");
         });
     }
-        logoutCliente(req, res) {
-        req.session.destroy(function () {
-            res.redirect("/");
-        });
-    }
-    
 
     // POST /cliente/login  (modal da loja, responde JSON {ok, msg})
     async loginCliente(req, res) {
@@ -80,18 +78,28 @@ class loginController {
                 msg = "Informe e-mail e senha.";
             }
             else {
-                let pessoa = new PessoaFisicaModel();
-                let cliente = await pessoa.autenticarCliente(
-                    email, senha
-                );
+                let modelo = new clientesModel();
+                let existe = await modelo.obterPorEmail(email);
 
-                if (cliente == null) {
+                if (existe == null) {
                     ok = false;
-                    msg = "E-mail ou senha incorretos.";
+                    msg = "Cliente não cadastrado. Clique em \"Criar conta\" para se cadastrar.";
+                }
+                else if (existe.ativo != "S") {
+                    ok = false;
+                    msg = "Este cadastro está inativo. Fale com a GreenGo.";
                 }
                 else {
-                    // sessão própria do cliente (não libera a Gestão)
-                    req.session.cliente = cliente.paraSessao();
+                    let cliente = await modelo.autenticar(email, senha);
+
+                    if (cliente == null) {
+                        ok = false;
+                        msg = "Senha incorreta.";
+                    }
+                    else {
+                        // sessão própria do cliente (não libera a Gestão)
+                        req.session.cliente = cliente.paraSessao();
+                    }
                 }
             }
         } catch (erro) {

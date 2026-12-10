@@ -2,8 +2,7 @@ const Database = require("../db/database");
 
 const banco = new Database();
 
-class Endereco
-{
+class Endereco {
     #id_endereco;
     #id_pessoa;
     #cep;
@@ -15,8 +14,7 @@ class Endereco
     #uf;
     #principal;
 
-    constructor(id_endereco, id_pessoa, cep, logradouro, numero, complemento, bairro, cidade, uf, principal = "N")
-    {
+    constructor(id_endereco, id_pessoa, cep, logradouro, numero, complemento, bairro, cidade, uf, principal = "N") {
         this.#id_endereco = id_endereco;
         this.#id_pessoa = id_pessoa;
         this.#cep = cep;
@@ -53,8 +51,7 @@ class Endereco
     set uf(v) { this.#uf = v; }
     set principal(v) { this.#principal = v; }
 
-    async cadastrar()
-    {
+    async cadastrar() {
         let sql = `insert into tb_endereco
                    (id_pessoa, cep, logradouro, numero, complemento, bairro, cidade, uf, principal)
                    values (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
@@ -66,8 +63,7 @@ class Endereco
 
         let result = await banco.ExecutaComandoLastInserted(sql, valores);
 
-        if (result)
-        {
+        if (result) {
             this.#id_endereco = result;
             return true;
         }
@@ -75,8 +71,24 @@ class Endereco
         return false;
     }
 
-    async obter(id)
-    {
+    // Altera um endereço (o cliente edita no "Meu perfil")
+    async alterar() {
+        let sql = `update tb_endereco
+                      set cep = ?, logradouro = ?, numero = ?,
+                          complemento = ?, bairro = ?, cidade = ?, uf = ?
+                    where id_endereco = ?
+                      and id_pessoa = ?`;
+
+        let valores = [
+            this.#cep, this.#logradouro, this.#numero, this.#complemento,
+            this.#bairro, this.#cidade, this.#uf,
+            this.#id_endereco, this.#id_pessoa
+        ];
+
+        return await banco.ExecutaComandoNonQuery(sql, valores);
+    }
+
+    async obter(id) {
         let sql = `select id_endereco, id_pessoa, cep, logradouro, numero,
                           complemento, bairro, cidade, uf, principal
                    from tb_endereco
@@ -84,8 +96,7 @@ class Endereco
 
         let rows = await banco.ExecutaComando(sql, [id]);
 
-        if (rows.length > 0)
-        {
+        if (rows.length > 0) {
             let r = rows[0];
 
             return new Endereco(
@@ -97,8 +108,7 @@ class Endereco
         return null;
     }
 
-    async listarPorPessoa(id_pessoa)
-    {
+    async listarPorPessoa(id_pessoa) {
         let sql = `select id_endereco, id_pessoa, cep, logradouro, numero,
                           complemento, bairro, cidade, uf, principal
                    from tb_endereco
@@ -108,8 +118,7 @@ class Endereco
         let rows = await banco.ExecutaComando(sql, [id_pessoa]);
         let lista = [];
 
-        for (let i = 0; i < rows.length; i++)
-        {
+        for (let i = 0; i < rows.length; i++) {
             let r = rows[i];
 
             lista.push(new Endereco(

@@ -3,9 +3,6 @@ const Database = require("../db/database");
 const banco = new Database();
 
 // Relatório: PRODUTOS QUE MAIS ENTRARAM EM PROMOÇÃO
-// Cada objeto é um produto.
-// Conta a promoção se o período dela encosta no
-// período escolhido.
 class RelatorioPromocoesModel {
 
     #produto;
@@ -44,8 +41,7 @@ class RelatorioPromocoesModel {
     // filtros: inicio, fim, id_categoria
     async listar(filtros) {
 
-        // promoção que começou até o fim do período
-        // e terminou depois do início dele
+        // promoção que começou até o fim do período e terminou depois do início dele
         let valores = [filtros.fim, filtros.inicio];
         let sqlWhere = ` where pm.data_inicio <= ?
                            and pm.data_fim >= ? `;

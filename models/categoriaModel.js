@@ -31,7 +31,6 @@ class categoriaModel {
     }
 
     // Listar categorias (também usado nas telas de produto)
-    // Já traz quantos produtos usam cada categoria
     async listarCategorias() {
 
         let sql = `select c.id_categoria, c.nome, c.descricao,
@@ -110,7 +109,6 @@ class categoriaModel {
     }
 
     // Verifica se já existe outra categoria com o mesmo nome
-    // (no alterar, ignora a própria categoria)
     async existeNome(nome, idIgnorar) {
 
         let sql = `select id_categoria from tb_categoria

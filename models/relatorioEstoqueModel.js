@@ -3,10 +3,6 @@ const Database = require("../db/database");
 const banco = new Database();
 
 // Relatório: POSIÇÃO DE ESTOQUE
-// Cada objeto é um produto.
-//   estoque        = soma dos lotes do produto
-//   valor a custo  = quantidade x custo da compra do lote
-//   valor de venda = estoque x preço atual
 class RelatorioEstoqueModel {
 
     #produto;
@@ -139,8 +135,7 @@ class RelatorioEstoqueModel {
             item.valorCusto = Math.round(custo * 100) / 100;
             item.valorVenda = Math.round(estoque * preco * 100) / 100;
 
-            // diferença só dos lotes que têm custo,
-            // para não "inventar" lucro
+            // diferença só dos lotes que têm custo, para não "inventar" lucro
             item.diferenca = Math.round(
                 (qtdComCusto * preco - custo) * 100) / 100;
 

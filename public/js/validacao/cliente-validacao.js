@@ -1,13 +1,8 @@
 document.addEventListener("DOMContentLoaded", function () {
 
-    // este arquivo também é carregado em outras telas:
-    // se não for a tela de clientes, não faz nada
+    // este arquivo também é carregado em outras telas
     let form = document.getElementById("formClienteCompleto");
     if (!form) return;
-
-    // campoValido, campoInvalido, limparValidacao, limparNumero,
-    // textoSemNumero, validarCPFValor e preencherEnderecoCep
-    // vêm de /js/validacao/validacoes.js
 
     let modalCliente = new bootstrap.Modal(
         document.getElementById("modalAdicionar"));
@@ -19,8 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let idParaExcluir = 0;
 
-    // dados do cliente como vieram do banco (usado na edição
-    // para saber o que o usuário alterou)
+    // dados do cliente como vieram do banco
     let original = null;
 
     // deixa o valor como texto para comparar (null vira "")
@@ -28,7 +22,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return valor != null ? String(valor).trim() : "";
     }
 
-    // ---------- Mensagens ----------
+    // Mensagens
 
     // erro aparece no topo do modal e a rolagem sobe até ele
     function mostrarErroModal(texto) {
@@ -51,16 +45,12 @@ document.addEventListener("DOMContentLoaded", function () {
         msg.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
-    // Recarrega a lista e mostra a mensagem de sucesso depois.
-    // A mensagem fica guardada no sessionStorage, porque o
-    // reload apaga tudo o que está na tela.
+    // Recarrega a lista e mostra a mensagem de sucesso depois
     function recarregarComMensagem(texto) {
         sessionStorage.setItem("msgClientes", texto);
         window.location.reload();
     }
 
-    // Se a página acabou de recarregar com uma mensagem guardada,
-    // mostra em cima da tabela e some depois de 5 segundos
     let msgGuardada = sessionStorage.getItem("msgClientes");
     if (msgGuardada != null) {
         sessionStorage.removeItem("msgClientes");
@@ -81,7 +71,7 @@ document.addEventListener("DOMContentLoaded", function () {
         btnSalvar.disabled = false;
     }
 
-    // ---------- CEP: preenche o endereço ao sair do campo ----------
+    // CEP: preenche o endereço ao sair do campo
     let cliCep = document.getElementById("cliCep");
     cliCep.addEventListener("blur", function () {
         preencherEnderecoCep("cliCep", "cliRua", "cliBairro",
@@ -92,19 +82,58 @@ document.addEventListener("DOMContentLoaded", function () {
         limparValidacao(cliCep);
     });
 
-    // ---------- Adicionar ----------
+    // Tipo do cliente: PF (CPF) ou PJ (CNPJ)
+    let tipoPF = document.getElementById("cliTipoPF");
+    let tipoPJ = document.getElementById("cliTipoPJ");
+
+    function ehPJ() {
+        return tipoPJ.checked;
+    }
+
+    // mostra os campos de PF ou de PJ
+    function trocarTipo() {
+        let pj = ehPJ();
+        let blocosPF = form.querySelectorAll(".campos-pf");
+        let blocosPJ = form.querySelectorAll(".campos-pj");
+
+        for (let i = 0; i < blocosPF.length; i++) {
+            blocosPF[i].classList.toggle("d-none", pj);
+        }
+        for (let i = 0; i < blocosPJ.length; i++) {
+            blocosPJ[i].classList.toggle("d-none", !pj);
+        }
+    }
+
+    tipoPF.addEventListener("change", trocarTipo);
+    tipoPJ.addEventListener("change", trocarTipo);
+
+    // Adicionar
     document.getElementById("btnAdicionar")
         .addEventListener("click", function () {
             form.reset();
             limparTudo();
             document.getElementById("idEdicao").value = "";
             original = null;
+            tipoPF.checked = true;
             modoTela(false);
+            trocarTipo();
             modalCliente.show();
         });
 
     // muda títulos e campos entre "Adicionar" e "Editar"
     function modoTela(editando) {
+        let blocosSenha = form.querySelectorAll(".bloco-senha");
+        for (let i = 0; i < blocosSenha.length; i++) {
+            blocosSenha[i].classList.toggle("d-none", editando);
+        }
+        document.getElementById("avisoSenha")
+            .classList.toggle("d-none", !editando);
+
+        tipoPF.disabled = editando;
+        tipoPJ.disabled = editando;
+        document.getElementById("avisoTipo")
+            .classList.toggle("d-none", !editando);
+
         if (editando) {
             document.getElementById("textoTituloModal").textContent =
                 "Editar cliente";
@@ -115,10 +144,6 @@ document.addEventListener("DOMContentLoaded", function () {
             // data de cadastro só aparece no cadastro novo
             document.getElementById("blocoDataCadastro")
                 .classList.add("d-none");
-            document.getElementById("dicaSenha").classList.remove("d-none");
-            document.getElementById("labelSenha").textContent = "Senha";
-            document.getElementById("labelSenhaConf").textContent =
-                "Confirmar senha";
         }
         else {
             document.getElementById("textoTituloModal").textContent =
@@ -129,32 +154,28 @@ document.addEventListener("DOMContentLoaded", function () {
                 "bi bi-plus-circle me-1";
             document.getElementById("blocoDataCadastro")
                 .classList.remove("d-none");
-            document.getElementById("dicaSenha").classList.add("d-none");
-            document.getElementById("labelSenha").textContent = "Senha *";
-            document.getElementById("labelSenhaConf").textContent =
-                "Confirmar senha *";
         }
     }
 
-    // ---------- Editar (lápis) ----------
+    // Editar (lápis)
     let btnsEditar = document.querySelectorAll(".btnEditar");
     for (let i = 0; i < btnsEditar.length; i++) {
         btnsEditar[i].addEventListener("click", function () {
             let id = this.dataset.id;
 
             fetch("/clientes/obter/" + id)
-            .then(r => {
-                return r.json();
-            })
-            .then(r => {
-                if (r.ok) {
-                    preencherModal(r.cliente);
-                    modalCliente.show();
-                }
-                else {
-                    mostrarMensagemTela(r.msg, false);
-                }
-            });
+                .then(r => {
+                    return r.json();
+                })
+                .then(r => {
+                    if (r.ok) {
+                        preencherModal(r.cliente);
+                        modalCliente.show();
+                    }
+                    else {
+                        mostrarMensagemTela(r.msg, false);
+                    }
+                });
         });
     }
 
@@ -166,6 +187,14 @@ document.addEventListener("DOMContentLoaded", function () {
         // guarda os dados originais para comparar ao salvar
         original = c;
 
+        if (c.tipo == "PJ") {
+            tipoPJ.checked = true;
+        }
+        else {
+            tipoPF.checked = true;
+        }
+        trocarTipo();
+
         document.getElementById("idEdicao").value = c.id_pessoa;
         document.getElementById("cliEmail").value = c.email;
         document.getElementById("cliEmailConf").value = c.email;
@@ -174,6 +203,9 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("cliNome").value = c.nome;
         document.getElementById("cliCpf").value = c.cpf;
         document.getElementById("cliNascimento").value = c.nascimento;
+        document.getElementById("cliRazao").value = c.razao_social || "";
+        document.getElementById("cliFantasia").value = c.nome_fantasia || "";
+        document.getElementById("cliCnpj").value = c.cnpj || "";
         document.getElementById("cliCep").value = c.cep || "";
         document.getElementById("cliRua").value = c.logradouro || "";
         document.getElementById("cliNumero").value = c.numero || "";
@@ -184,7 +216,7 @@ document.addEventListener("DOMContentLoaded", function () {
             c.complemento || "";
     }
 
-    // ---------- Salvar (cadastrar ou alterar) ----------
+    // Salvar (cadastrar ou alterar)
     form.addEventListener("submit", function (e) {
         e.preventDefault();
 
@@ -208,8 +240,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return texto(campo.value) != texto(original[chave]);
         }
 
-        // Na edição, campo que o usuário NÃO alterou não é validado:
-        // ele é gravado como já estava no banco
+        // Na edição, campo que o usuário NÃO alterou não é validado
         function validarSeMudou(campo, chave, condicao) {
             if (mudou(campo, chave)) {
                 validar(campo, condicao);
@@ -237,12 +268,8 @@ document.addEventListener("DOMContentLoaded", function () {
             limparValidacao(emailConf);
         }
 
-        // ao editar, senha em branco mantém a senha atual
-        if (editando && senha.value == "" && senhaConf.value == "") {
-            limparValidacao(senha);
-            limparValidacao(senhaConf);
-        }
-        else {
+        // senha só no cadastro (na edição o campo nem aparece)
+        if (!editando) {
             validar(senha, senha.value.length >= 6);
             validar(senhaConf, senhaConf.value == senha.value &&
                 senhaConf.value != "");
@@ -257,37 +284,47 @@ document.addEventListener("DOMContentLoaded", function () {
             limparValidacao(tel);
         }
 
-        // tb_pessoa_fisica
+        // tb_pessoa_fisica (PF) ou tb_pessoa_juridica (PJ)
         let nome = document.getElementById("cliNome");
         let cpf = document.getElementById("cliCpf");
         let nasc = document.getElementById("cliNascimento");
+        let razao = document.getElementById("cliRazao");
+        let fantasia = document.getElementById("cliFantasia");
+        let cnpj = document.getElementById("cliCnpj");
 
-        validarSeMudou(nome, "nome", textoSemNumero(nome.value) &&
-            nome.value.trim().length >= 3);
-        validarSeMudou(cpf, "cpf", validarCPFValor(cpf.value));
-
-        // nascimento entre 1920 e hoje (o max do campo é a data de hoje)
-        if (mudou(nasc, "nascimento")) {
-            let erroData = document.getElementById("erroData");
-            if (nasc.value == "") {
-                erroData.textContent = "Informe a data de nascimento.";
-                validar(nasc, false);
-            }
-            else if (nasc.value < nasc.min) {
-                erroData.textContent =
-                    "A data não pode ser menor que 1920.";
-                validar(nasc, false);
-            }
-            else if (nasc.value > nasc.max) {
-                erroData.textContent = "A data não pode ser futura.";
-                validar(nasc, false);
-            }
-            else {
-                validar(nasc, true);
-            }
+        if (ehPJ()) {
+            validarSeMudou(razao, "razao_social",
+                razao.value.trim().length >= 3);
+            validarSeMudou(cnpj, "cnpj", validarCNPJValor(cnpj.value));
         }
         else {
-            limparValidacao(nasc);
+            validarSeMudou(nome, "nome", textoSemNumero(nome.value) &&
+                nome.value.trim().length >= 3);
+            validarSeMudou(cpf, "cpf", validarCPFValor(cpf.value));
+
+            // nascimento entre 1920 e hoje (o max do campo é a data de hoje)
+            if (mudou(nasc, "nascimento")) {
+                let erroData = document.getElementById("erroData");
+                if (nasc.value == "") {
+                    erroData.textContent = "Informe a data de nascimento.";
+                    validar(nasc, false);
+                }
+                else if (nasc.value < nasc.min) {
+                    erroData.textContent =
+                        "A data não pode ser menor que 1920.";
+                    validar(nasc, false);
+                }
+                else if (nasc.value > nasc.max) {
+                    erroData.textContent = "A data não pode ser futura.";
+                    validar(nasc, false);
+                }
+                else {
+                    validar(nasc, true);
+                }
+            }
+            else {
+                limparValidacao(nasc);
+            }
         }
 
         // tb_endereco
@@ -306,7 +343,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let tinhaEndereco = editando && texto(original.cep) != "";
 
         if (editando && !tinhaEndereco && semEndereco) {
-            // cliente sem endereço continua sem: não valida
+            // cliente sem endereço continua sem
             limparValidacao(cep);
             limparValidacao(rua);
             limparValidacao(numero);
@@ -347,13 +384,17 @@ document.addEventListener("DOMContentLoaded", function () {
         // enviar ao backend com fetch
         let obj = {
             id: id,
+            tipo: ehPJ() ? "PJ" : "PF",
             email: email.value.trim(),
-            senha: senha.value,
+            senha: editando ? "" : senha.value,
             telefone: tel.value,
             ativo: document.getElementById("cliAtivo").value,
             nome: nome.value.trim(),
             cpf: cpf.value,
             nascimento: nasc.value,
+            razao_social: razao.value.trim(),
+            nome_fantasia: fantasia.value.trim(),
+            cnpj: cnpj.value,
             cep: cep.value,
             logradouro: rua.value.trim(),
             numero: numero.value,
@@ -378,27 +419,27 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json"
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            if (r.ok) {
-                // fecha o modal, recarrega a lista e mostra a mensagem
-                modalCliente.hide();
-                recarregarComMensagem(r.msg);
-            }
-            else {
-                mostrarErroModal(r.msg);
+            .then(r => {
+                return r.json();
+            })
+            .then(r => {
+                if (r.ok) {
+                    // fecha o modal, recarrega a lista e mostra a mensagem
+                    modalCliente.hide();
+                    recarregarComMensagem(r.msg);
+                }
+                else {
+                    mostrarErroModal(r.msg);
+                    btnSalvar.disabled = false;
+                }
+            })
+            .catch(function () {
+                mostrarErroModal("Erro de comunicação com o servidor.");
                 btnSalvar.disabled = false;
-            }
-        })
-        .catch(function () {
-            mostrarErroModal("Erro de comunicação com o servidor.");
-            btnSalvar.disabled = false;
-        });
+            });
     });
 
-    // ---------- Excluir (lixeira) ----------
+    // Excluir (lixeira)
     let btnsExcluir = document.querySelectorAll(".btnExclusao");
     for (let i = 0; i < btnsExcluir.length; i++) {
         btnsExcluir[i].addEventListener("click", function () {
@@ -425,21 +466,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Content-Type": "application/json"
             }
         })
-        .then(r => {
-            return r.json();
-        })
-        .then(r => {
-            modalExcluir.hide();
-            if (r.ok) {
-                recarregarComMensagem(r.msg);
-            }
-            else {
-                mostrarMensagemTela(r.msg, false);
-            }
-        });
+            .then(r => {
+                return r.json();
+            })
+            .then(r => {
+                modalExcluir.hide();
+                if (r.ok) {
+                    recarregarComMensagem(r.msg);
+                }
+                else {
+                    mostrarMensagemTela(r.msg, false);
+                }
+            });
     }
 
-    // ---------- Busca na tabela (nome, CPF ou e-mail) ----------
+    // Busca na tabela (nome, CPF, CNPJ ou e-mail)
     document.getElementById("buscaCliente")
         .addEventListener("input", function () {
             let termo = this.value.toLowerCase().trim();

@@ -7,6 +7,7 @@ const RelatorioFornecedoresModel = require("../models/relatorioFornecedoresModel
 const RelatorioPessoasModel = require("../models/relatorioPessoasModel");
 const RelatorioFaturamentoModel = require("../models/relatorioFaturamentoModel");
 const RelatorioDesperdicioModel = require("../models/relatorioDesperdicioModel");
+const RelatorioDevolucoesModel = require("../models/relatorioDevolucoesModel");
 
 // models usados para montar os <select> dos filtros
 const categoriaModel = require("../models/categoriaModel");
@@ -16,7 +17,7 @@ const funcionariosModel = require("../models/funcionariosModel");
 const ProdutoModel = require("../models/produtoModel");
 const ItemDescarteModel = require("../models/itemDescarteModel");
 
-// ---------- funções de apoio (datas e filtros) ----------
+// funções de apoio (datas e filtros)
 
 // data no formato AAAA-MM-DD (o mesmo do input type="date")
 function formatarData(data) {
@@ -63,7 +64,7 @@ function valorOuNulo(valor) {
     return numero;
 }
 
-// Lê o período da URL. Padrão: últimos 30 dias.
+// Lê o período da URL
 function lerPeriodo(query) {
     let periodo = {
         inicio: somarDias(-30),
@@ -84,7 +85,7 @@ function lerPeriodo(query) {
     return periodo;
 }
 
-// ---------- listas dos <select> dos filtros ----------
+// listas dos <select> dos filtros
 
 async function listarFornecedores() {
     let fornecedor = new PessoaJuridicaModel();
@@ -165,18 +166,21 @@ class relatorioController {
             totalQtd: totalQtd,
             totalValor: totalValor,
             periodoBR: dataBR(filtros.inicio) + " a " +
-                       dataBR(filtros.fim),
+                dataBR(filtros.fim),
             listaCategorias: await categoria.listarCategorias(),
             listaMarcas: await marca.listarMarcas(),
             listaFornecedores: await listarFornecedores()
         });
     }
 
-    // GET /relatorios/descartes
-    async descartes(req, res) {
+    // GET /relatorios/perdas
+    async perdas(req, res) {
 
         let periodo = lerPeriodo(req.query);
         let erro = periodo.erro;
+
+        let visao = req.query.visao == "ranking"
+            ? "ranking" : "detalhado";
 
         // só aceita um dos motivos cadastrados
         let motivo = "";
@@ -185,13 +189,18 @@ class relatorioController {
         }
 
         let filtros = {
+            visao: visao,
             inicio: periodo.inicio,
             fim: periodo.fim,
+            id_categoria: numeroOuZero(req.query.categoria),
             id_fornecedor: numeroOuZero(req.query.fornecedor),
             id_funcionario: numeroOuZero(req.query.funcionario),
             motivo: motivo,
-            prejuizo_min: valorOuNulo(req.query.min),
-            prejuizo_max: valorOuNulo(req.query.max)
+            // faixa de prejuízo: só na visão detalhada
+            prejuizo_min: visao == "detalhado"
+                ? valorOuNulo(req.query.min) : null,
+            prejuizo_max: visao == "detalhado"
+                ? valorOuNulo(req.query.max) : null
         };
 
         if (erro == "" && filtros.prejuizo_min != null &&
@@ -202,8 +211,14 @@ class relatorioController {
 
         let lista = [];
         if (erro == "") {
-            let relatorio = new RelatorioDescartesModel();
-            lista = await relatorio.listar(filtros);
+            if (visao == "ranking") {
+                lista = await new RelatorioDesperdicioModel()
+                    .listar(filtros);
+            }
+            else {
+                lista = await new RelatorioDescartesModel()
+                    .listar(filtros);
+            }
         }
 
         let totalQtd = 0;
@@ -211,7 +226,11 @@ class relatorioController {
         let semCusto = 0;
         for (let i = 0; i < lista.length; i++) {
             totalQtd += lista[i].quantidade;
-            if (lista[i].prejuizo == null) {
+
+            if (visao == "ranking") {
+                totalPrejuizo += lista[i].valor;
+            }
+            else if (lista[i].prejuizo == null) {
                 semCusto++;
             }
             else {
@@ -220,8 +239,9 @@ class relatorioController {
         }
 
         let funcionario = new funcionariosModel();
+        let categoria = new categoriaModel();
 
-        res.render("relatorios/descartes", {
+        res.render("relatorios/perdas", {
             lista: lista,
             filtros: filtros,
             erro: erro,
@@ -229,10 +249,72 @@ class relatorioController {
             totalPrejuizo: totalPrejuizo,
             semCusto: semCusto,
             periodoBR: dataBR(filtros.inicio) + " a " +
-                       dataBR(filtros.fim),
+                dataBR(filtros.fim),
+            listaCategorias: await categoria.listarCategorias(),
             listaFornecedores: await listarFornecedores(),
             listaFuncionarios: await funcionario.listar(),
             listaMotivos: ItemDescarteModel.MOTIVOS
+        });
+    }
+
+    // endereços antigos: viraram visões do relatório de perdas
+    descartes(req, res) {
+        let filtros = new URLSearchParams(req.query);
+        filtros.set("visao", "detalhado");
+        res.redirect("/relatorios/perdas?" + filtros.toString());
+    }
+
+    desperdicio(req, res) {
+        let filtros = new URLSearchParams(req.query);
+        filtros.set("visao", "ranking");
+        res.redirect("/relatorios/perdas?" + filtros.toString());
+    }
+
+    // GET /relatorios/devolucoes
+    async devolucoes(req, res) {
+
+        let periodo = lerPeriodo(req.query);
+
+        let filtros = {
+            inicio: periodo.inicio,
+            fim: periodo.fim,
+            id_categoria: numeroOuZero(req.query.categoria),
+            id_produto: numeroOuZero(req.query.produto),
+            id_funcionario: numeroOuZero(req.query.funcionario)
+        };
+
+        let lista = [];
+        if (periodo.erro == "") {
+            lista = await new RelatorioDevolucoesModel()
+                .listar(filtros);
+        }
+
+        let totalQtd = 0;
+        let totalValor = 0;
+        let devolucoes = [];
+        for (let i = 0; i < lista.length; i++) {
+            totalQtd += lista[i].quantidade;
+            totalValor += lista[i].valor;
+            if (!devolucoes.includes(lista[i].devolucaoId)) {
+                devolucoes.push(lista[i].devolucaoId);
+            }
+        }
+
+        let funcionario = new funcionariosModel();
+        let categoria = new categoriaModel();
+
+        res.render("relatorios/devolucoes", {
+            lista: lista,
+            filtros: filtros,
+            erro: periodo.erro,
+            totalQtd: totalQtd,
+            totalValor: Math.round(totalValor * 100) / 100,
+            qtdDevolucoes: devolucoes.length,
+            periodoBR: dataBR(filtros.inicio) + " a " +
+                dataBR(filtros.fim),
+            listaCategorias: await categoria.listarCategorias(),
+            listaProdutos: await listarProdutos(),
+            listaFuncionarios: await funcionario.listar()
         });
     }
 
@@ -260,7 +342,7 @@ class relatorioController {
             filtros: filtros,
             erro: periodo.erro,
             periodoBR: dataBR(filtros.inicio) + " a " +
-                       dataBR(filtros.fim),
+                dataBR(filtros.fim),
             listaCategorias: await categoria.listarCategorias()
         });
     }
@@ -468,47 +550,10 @@ class relatorioController {
             totalItens: totalItens,
             totalValor: totalValor,
             periodoBR: dataBR(filtros.inicio) + " a " +
-                       dataBR(filtros.fim)
+                dataBR(filtros.fim)
         });
     }
 
-    // GET /relatorios/desperdicio
-    async desperdicio(req, res) {
-
-        let periodo = lerPeriodo(req.query);
-
-        let filtros = {
-            inicio: periodo.inicio,
-            fim: periodo.fim,
-            id_categoria: numeroOuZero(req.query.categoria)
-        };
-
-        let lista = [];
-        if (periodo.erro == "") {
-            let relatorio = new RelatorioDesperdicioModel();
-            lista = await relatorio.listar(filtros);
-        }
-
-        let totalQtd = 0;
-        let totalValor = 0;
-        for (let i = 0; i < lista.length; i++) {
-            totalQtd += lista[i].quantidade;
-            totalValor += lista[i].valor;
-        }
-
-        let categoria = new categoriaModel();
-
-        res.render("relatorios/desperdicio", {
-            lista: lista,
-            filtros: filtros,
-            erro: periodo.erro,
-            totalQtd: totalQtd,
-            totalValor: totalValor,
-            periodoBR: dataBR(filtros.inicio) + " a " +
-                       dataBR(filtros.fim),
-            listaCategorias: await categoria.listarCategorias()
-        });
-    }
 }
 
 module.exports = relatorioController;

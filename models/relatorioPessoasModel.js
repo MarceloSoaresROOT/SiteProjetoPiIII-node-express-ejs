@@ -3,8 +3,6 @@ const Database = require("../db/database");
 const banco = new Database();
 
 // Relatório: LISTA DE PESSOAS (pessoas físicas)
-// Cada objeto é uma pessoa.
-// Funcionário = tem matrícula; cliente = não tem.
 class RelatorioPessoasModel {
 
     #nome;
@@ -16,6 +14,7 @@ class RelatorioPessoasModel {
     #matricula;
     #cargo;
     #admissao;
+    #endereco;
 
     get nome() { return this.#nome; }
     set nome(value) { this.#nome = value; }
@@ -46,6 +45,24 @@ class RelatorioPessoasModel {
     get admissao() { return this.#admissao; }
     set admissao(value) { this.#admissao = value; }
 
+    // endereço principal (tb_endereco.principal = 'S')
+    get endereco() { return this.#endereco; }
+    set endereco(value) { this.#endereco = value; }
+
+    // Monta o texto do endereço: "Rua A, 10 - Centro - Cidade/UF"
+    static textoEndereco(row) {
+        if (row["logradouro"] == null) {
+            return "-";
+        }
+        let texto = row["logradouro"];
+        if (row["numero"]) texto += ", " + row["numero"];
+        if (row["complemento"]) texto += " (" + row["complemento"] + ")";
+        if (row["bairro"]) texto += " - " + row["bairro"];
+        texto += " - " + row["cidade"] + "/" + row["uf"];
+        if (row["cep"]) texto += " - CEP " + row["cep"];
+        return texto;
+    }
+
     // filtros: tipo (todos / clientes / funcionarios), nome
     async listar(filtros) {
 
@@ -65,16 +82,55 @@ class RelatorioPessoasModel {
             valores.push("%" + filtros.nome + "%");
         }
 
-        let sql = `select pf.id_pessoa, pf.nome, pf.cpf,
+        // pessoas físicas (clientes e funcionários)
+        let sql = `select pf.id_pessoa, pf.nome,
+                          pf.cpf as documento,
                           p.email, p.telefone, p.ativo,
                           pf.matricula, pf.cargo,
                           date_format(pf.data_admissao, '%d/%m/%Y')
-                            as admissao_br
+                            as admissao_br,
+                          e.logradouro, e.numero, e.complemento,
+                          e.bairro, e.cidade, e.uf, e.cep
                      from tb_pessoa_fisica pf
                     inner join tb_pessoa p
                        on p.id_pessoa = pf.id_pessoa
-                   ${sqlWhere}
-                    order by pf.nome`;
+                     left join tb_endereco e
+                       on e.id_pessoa = p.id_pessoa
+                      and e.principal = 'S'
+                   ${sqlWhere}`;
+
+        // clientes pessoa jurídica (não entram no filtro "funcionários")
+        if (filtros.tipo != "funcionarios") {
+            let wherePJ = ` where p.tipo_pessoa = 'PJ'
+                              and pj.tipo_cadastro = 'CLIENTE' `;
+
+            if (filtros.nome != "") {
+                wherePJ += ` and (pj.razao_social like ?
+                                  or pj.nome_fantasia like ?) `;
+                valores.push("%" + filtros.nome + "%");
+                valores.push("%" + filtros.nome + "%");
+            }
+
+            sql += ` union all
+                     select pj.id_pessoa,
+                            coalesce(pj.nome_fantasia, pj.razao_social)
+                              as nome,
+                            pj.cnpj as documento,
+                            p.email, p.telefone, p.ativo,
+                            null as matricula, null as cargo,
+                            null as admissao_br,
+                            e.logradouro, e.numero, e.complemento,
+                            e.bairro, e.cidade, e.uf, e.cep
+                       from tb_pessoa_juridica pj
+                      inner join tb_pessoa p
+                         on p.id_pessoa = pj.id_pessoa
+                       left join tb_endereco e
+                         on e.id_pessoa = p.id_pessoa
+                        and e.principal = 'S'
+                     ${wherePJ}`;
+        }
+
+        sql += " order by nome";
 
         let rows = await banco.ExecutaComando(sql, valores);
 
@@ -83,10 +139,11 @@ class RelatorioPessoasModel {
         for (let i = 0; i < rows.length; i++) {
             let item = new RelatorioPessoasModel();
             item.nome = rows[i]["nome"];
-            item.cpf = rows[i]["cpf"];
+            item.cpf = rows[i]["documento"];
             item.email = rows[i]["email"];
             item.telefone = rows[i]["telefone"] || "-";
             item.ativo = rows[i]["ativo"] == "S";
+            item.endereco = RelatorioPessoasModel.textoEndereco(rows[i]);
 
             let matricula = rows[i]["matricula"];
 

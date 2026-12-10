@@ -69,8 +69,7 @@ class ProdutoModel {
         return await conexao.ExecutaComandoNonQuery(sql, valores);
     }
 
-    async atualizarEstoque(id,qnt)
-    {
+    async atualizarEstoque(id, qnt) {
         let sql = "update tb_produto set qnt = qnt - ? where id_produto = ?";
         let valores = [qnt, id];
         let banco = new Database();
@@ -78,8 +77,7 @@ class ProdutoModel {
 
         return result;
     }
-      async devolverEstoque(id,qnt)
-    {
+    async devolverEstoque(id, qnt) {
         let sql = "update tb_produto set qnt = qnt + ? where id_produto = ?";
         let valores = [qnt, id];
         let banco = new Database();
@@ -90,17 +88,14 @@ class ProdutoModel {
 
     async cadastrar() {
         if (this.#id_produto == 0) {
-            // Produto novo SEMPRE começa com estoque 0.
-            // O estoque só entra por Efetuar Compra
-            // (cada compra cria um lote e soma no qnt).
+            // Produto novo SEMPRE começa com preço 0 e estoque 0
             let sql = `insert into tb_produto
                 (nome, descricao, preco, prd_imagem, ativo, qnt, id_marca, id_categoria)
-                values (?, ?, ?, ?, ?, 0, ?, ?)`;
+                values (?, ?, 0, ?, ?, 0, ?, ?)`;
 
             let valores = [
                 this.#nome,
                 this.#descricao,
-                this.#preco,
                 this.#produtoImagem,
                 this.#ativo,
                 this.#id_marca,
@@ -109,25 +104,41 @@ class ProdutoModel {
 
             return await conexao.ExecutaComandoNonQuery(sql, valores);
         } else {
-            // O qnt NÃO é alterado aqui: o estoque só muda
-            // por Compra, Pedido, Descarte e Devolução.
-            let sql = `  tb_produto set
-                nome = ?, descricao = ?, preco = ?, prd_imagem = ?, ativo = ?, id_marca = ?,
-                id_categoria = ? 
+            // Preço e qnt NÃO são alterados aqui
+            let sql = `update tb_produto set
+                nome = ?, descricao = ?, ativo = ?, id_marca = ?,
+                id_categoria = ?
                 where id_produto = ?`;
 
             let valores = [
                 this.#nome,
                 this.#descricao,
-                this.#preco,
-                this.#produtoImagem,
                 this.#ativo,
                 this.#id_marca,
                 this.#id_categoria,
                 this.#id_produto
             ];
 
-            return await conexao.ExecutaComandoNonQuery(sql, valores) > 0;
+            // imagem nova enviada: troca também a imagem
+            if (this.#produtoImagem != null && this.#produtoImagem != "") {
+                sql = `update tb_produto set
+                    nome = ?, descricao = ?, ativo = ?, id_marca = ?,
+                    id_categoria = ?, prd_imagem = ?
+                    where id_produto = ?`;
+
+                valores = [
+                    this.#nome,
+                    this.#descricao,
+                    this.#ativo,
+                    this.#id_marca,
+                    this.#id_categoria,
+                    this.#produtoImagem,
+                    this.#id_produto
+                ];
+            }
+
+            // ExecutaComandoNonQuery já devolve true/false (affectedRows > 0)
+            return await conexao.ExecutaComandoNonQuery(sql, valores);
         }
     }
 
@@ -158,7 +169,7 @@ class ProdutoModel {
                     "data:image/png;base64," + row["prd_imagem"].toString("base64");
             } else {
                 produto.produtoImagem =
-                    global.CAMINHO_IMG_BROWSER + "sem-foto.png";
+                    "/imagens-produtos/produto-sem-imagem.webp";
             }
         }
 
@@ -166,7 +177,7 @@ class ProdutoModel {
     }
 
     async listar() {
-        let sql = `select p.*, m.nome as nome_marca, c.descricao as nome_categoria
+        let sql = `select p.*, m.nome as nome_marca, c.nome as nome_categoria
                    from tb_produto p
                    inner join tb_categoria c on p.id_categoria = c.id_categoria
                    inner join tb_marca m on p.id_marca = m.id_marca
@@ -200,11 +211,10 @@ class ProdutoModel {
         }
 
         return listaRetorno;
-    }   
+    }
 
-   
-async vitrine() {
-    let sql = `
+    async vitrine() {
+        let sql = `
         SELECT
             p.id_produto,
             p.nome,
@@ -226,6 +236,7 @@ async vitrine() {
         WHERE
             p.ativo = 'S'
             AND p.qnt > 0
+            AND p.preco > 0
 
             AND EXISTS (
                 SELECT 1
@@ -238,44 +249,43 @@ async vitrine() {
         ORDER BY p.nome
     `;
 
-    let rows = await conexao.ExecutaComando(sql);
+        let rows = await conexao.ExecutaComando(sql);
 
-    let lista = [];
+        let lista = [];
 
-    for (let i = 0; i < rows.length; i++) {
-        let imagemBase64 = "";
+        for (let i = 0; i < rows.length; i++) {
+            let imagemBase64 = "";
 
-        if (rows[i]["prd_imagem"] != null) {
-            imagemBase64 =
-                "data:image/png;base64," +
-                rows[i]["prd_imagem"].toString("base64");
+            if (rows[i]["prd_imagem"] != null) {
+                imagemBase64 =
+                    "data:image/png;base64," +
+                    rows[i]["prd_imagem"].toString("base64");
+            }
+
+            lista.push({
+                id_produto: rows[i]["id_produto"],
+                nome: rows[i]["nome"],
+                descricao: rows[i]["descricao"],
+                preco: Number(rows[i]["preco"]),
+                produtoImagem: imagemBase64,
+                qnt: Number(rows[i]["qnt"]),
+                categoria: rows[i]["categoria"],
+                marca: rows[i]["marca"],
+            });
         }
 
-        lista.push({
-            id_produto: rows[i]["id_produto"],
-            nome: rows[i]["nome"],
-            descricao: rows[i]["descricao"],
-            preco: Number(rows[i]["preco"]),
-            produtoImagem: imagemBase64,
-            qnt: Number(rows[i]["qnt"]),
-            categoria: rows[i]["categoria"],
-            marca: rows[i]["marca"],
-        });
+        return lista;
     }
 
-    return lista;
-}
-
-    async consultaEstoque(id,qnt)
-    {
+    async consultaEstoque(id, qnt) {
         let sql = "select id_produto from tb_produto where id_produto=? and qnt>=? "
-        let valores = [id,qnt];
-        let rows = await conexao.ExecutaComando(sql,valores);
-        return rows.length>0        
+        let valores = [id, qnt];
+        let rows = await conexao.ExecutaComando(sql, valores);
+        return rows.length > 0
 
     }
 
-   toJSON() {
+    toJSON() {
         return {
             id: this.#id_produto,
             nome: this.#nome,

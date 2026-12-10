@@ -3,8 +3,6 @@ const Database = require("../db/database");
 const banco = new Database();
 
 // Relatório: PRODUTOS MAIS VENDIDOS
-// Cada objeto é uma linha do ranking.
-// Venda = todo item de pedido (a tb_pedido não tem status).
 class RelatorioMaisVendidosModel {
 
     #produto;
@@ -36,14 +34,11 @@ class RelatorioMaisVendidosModel {
     get pedidos() { return this.#pedidos; }
     set pedidos(value) { this.#pedidos = value; }
 
-    // filtros: inicio, fim, id_categoria, id_marca,
-    //          id_fornecedor, limite (0 = todos)
+    // filtros: inicio, fim, id_categoria, id_marca, id_fornecedor, limite (0 = todos)
     async listar(filtros) {
 
         let valores = [filtros.inicio, filtros.fim];
 
-        // o where é montado aos poucos: cada filtro
-        // preenchido acrescenta uma condição e um valor
         let sqlWhere = ` where pe.data_pedido >= ?
                            and pe.data_pedido <
                                date_add(?, interval 1 day) `;

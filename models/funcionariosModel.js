@@ -3,11 +3,6 @@ const Database = require("../db/database");
 const conexao = new Database();
 
 // Funcionário = pessoa física COM matrícula
-// Um funcionário grava em 3 tabelas:
-//   tb_pessoa          (e-mail, senha, telefone, ativo)
-//   tb_pessoa_fisica   (nome, cpf, nascimento, matrícula,
-//                       cargo, data de admissão)
-//   tb_endereco        (endereço principal)
 class funcionariosModel {
 
     #id_pessoa;
@@ -88,9 +83,9 @@ class funcionariosModel {
     set uf(v) { this.#uf = v; }
 
     constructor(id_pessoa, nome, cpf, nascimento, email, senha,
-                telefone, ativo, matricula, cargo, admissao,
-                id_endereco, cep, logradouro, numero, complemento,
-                bairro, cidade, uf) {
+        telefone, ativo, matricula, cargo, admissao,
+        id_endereco, cep, logradouro, numero, complemento,
+        bairro, cidade, uf) {
         this.#id_pessoa = id_pessoa;
         this.#nome = nome;
         this.#cpf = cpf;
@@ -115,11 +110,10 @@ class funcionariosModel {
     // Cargos aceitos pelo sistema
     static listarCargos() {
         return ["Gerente", "Atendente", "Estoquista",
-                "Caixa", "Entregador"];
+            "Caixa", "Entregador"];
     }
 
     // Converte a data do banco para o formato AAAA-MM-DD
-    // (é o formato que o input type="date" entende)
     static formatarData(data) {
         if (data == null) return "";
 
@@ -193,7 +187,6 @@ class funcionariosModel {
     }
 
     // Cadastrar (id == 0) ou alterar (id > 0)
-    // Usa transação: grava nas 3 tabelas ou não grava nada
     async gravar() {
 
         let fun = this;
@@ -212,24 +205,24 @@ class funcionariosModel {
 
                 let idPessoa = r.insertId;
 
-                // 2) tb_pessoa_fisica (funcionário: com matrícula)
+                // 2) tb_pessoa_fisica (com matrícula)
                 await executar(
                     `insert into tb_pessoa_fisica
                         (id_pessoa, nome, cpf, data_nascimento,
                          matricula, cargo, data_admissao)
                      values (?, ?, ?, ?, ?, ?, ?)`,
                     [idPessoa, fun.nome, fun.cpf, fun.nascimento,
-                     fun.matricula, fun.cargo, fun.admissao]
+                        fun.matricula, fun.cargo, fun.admissao]
                 );
 
-                // 3) tb_endereco (o 1º endereço é sempre o principal)
+                // 3) tb_endereco
                 await executar(
                     `insert into tb_endereco
                         (id_pessoa, cep, logradouro, numero,
                          complemento, bairro, cidade, uf, principal)
                      values (?, ?, ?, ?, ?, ?, ?, ?, 'S')`,
                     [idPessoa, fun.cep, fun.logradouro, fun.numero,
-                     fun.complemento, fun.bairro, fun.cidade, fun.uf]
+                        fun.complemento, fun.bairro, fun.cidade, fun.uf]
                 );
             });
 
@@ -239,7 +232,7 @@ class funcionariosModel {
 
             await conexao.ExecutaTransacao(async function (executar) {
 
-                // 1) tb_pessoa (senha só muda se foi informada)
+                // 1) tb_pessoa
                 if (fun.senha != "") {
                     await executar(
                         `update tb_pessoa
@@ -247,7 +240,7 @@ class funcionariosModel {
                                 telefone = ?, ativo = ?
                           where id_pessoa = ?`,
                         [fun.email, fun.senha, fun.telefone,
-                         fun.ativo, fun.id_pessoa]
+                        fun.ativo, fun.id_pessoa]
                     );
                 }
                 else {
@@ -256,7 +249,7 @@ class funcionariosModel {
                             set email = ?, telefone = ?, ativo = ?
                           where id_pessoa = ?`,
                         [fun.email, fun.telefone, fun.ativo,
-                         fun.id_pessoa]
+                        fun.id_pessoa]
                     );
                 }
 
@@ -267,13 +260,10 @@ class funcionariosModel {
                             matricula = ?, cargo = ?, data_admissao = ?
                       where id_pessoa = ?`,
                     [fun.nome, fun.cpf, fun.nascimento, fun.matricula,
-                     fun.cargo, fun.admissao, fun.id_pessoa]
+                    fun.cargo, fun.admissao, fun.id_pessoa]
                 );
 
                 // 3) tb_endereco principal
-                //    - endereço em branco: não mexe no endereço
-                //    - já tem endereço: altera
-                //    - ainda não tem: cadastra
                 if (fun.cep == null || fun.cep == "") {
                     // funcionário sem endereço continua sem
                 }
@@ -285,8 +275,8 @@ class funcionariosModel {
                                 cidade = ?, uf = ?
                           where id_endereco = ?`,
                         [fun.cep, fun.logradouro, fun.numero,
-                         fun.complemento, fun.bairro, fun.cidade,
-                         fun.uf, fun.id_endereco]
+                        fun.complemento, fun.bairro, fun.cidade,
+                        fun.uf, fun.id_endereco]
                     );
                 }
                 else {
@@ -296,8 +286,8 @@ class funcionariosModel {
                              complemento, bairro, cidade, uf, principal)
                          values (?, ?, ?, ?, ?, ?, ?, ?, 'S')`,
                         [fun.id_pessoa, fun.cep, fun.logradouro,
-                         fun.numero, fun.complemento, fun.bairro,
-                         fun.cidade, fun.uf]
+                        fun.numero, fun.complemento, fun.bairro,
+                        fun.cidade, fun.uf]
                     );
                 }
             });

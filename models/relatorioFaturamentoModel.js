@@ -3,8 +3,6 @@ const Database = require("../db/database");
 const banco = new Database();
 
 // Relatório: FATURAMENTO POR PERÍODO
-// Cada objeto é um pedido do período.
-// Faturamento = soma do valor_total dos pedidos.
 class RelatorioFaturamentoModel {
 
     #pedidoId;

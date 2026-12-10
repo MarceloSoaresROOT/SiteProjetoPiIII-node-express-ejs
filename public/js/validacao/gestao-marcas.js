@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (usuario && usuario.perfil) return String(usuario.perfil).toUpperCase();
             if (usuario && usuario.cargo) return "FUNCIONARIO";
             if (usuario && usuario.cpf && !usuario.cargo) return "CLIENTE";
-        } catch (e) {}
+        } catch (e) { }
         return "FUNCIONARIO";
     }
 
@@ -192,25 +192,25 @@ document.addEventListener("DOMContentLoaded", function () {
             },
             body: JSON.stringify(obj)
         })
-        .then(function (r) {
-            return r.json();
-        })
-        .then(function (r) {
-            if (r.ok) {
-                window.location.reload();
-            } else {
-                inputNome.classList.remove("is-valid");
-                inputNome.classList.add("is-invalid");
-                if (feedbackNome && r.msg) feedbackNome.textContent = r.msg;
-                erroModal.textContent = r.msg || "Erro ao salvar marca!";
+            .then(function (r) {
+                return r.json();
+            })
+            .then(function (r) {
+                if (r.ok) {
+                    window.location.reload();
+                } else {
+                    inputNome.classList.remove("is-valid");
+                    inputNome.classList.add("is-invalid");
+                    if (feedbackNome && r.msg) feedbackNome.textContent = r.msg;
+                    erroModal.textContent = r.msg || "Erro ao salvar marca!";
+                    erroModal.classList.remove("d-none");
+                }
+            })
+            .catch(function (e) {
+                console.log(e);
+                erroModal.textContent = "Erro de comunicação com o servidor.";
                 erroModal.classList.remove("d-none");
-            }
-        })
-        .catch(function (e) {
-            console.error(e);
-            erroModal.textContent = "Erro de comunicação com o servidor.";
-            erroModal.classList.remove("d-none");
-        });
+            });
     }
 
     // 2 - Busca e filtros básicos na tabela
@@ -364,26 +364,31 @@ document.addEventListener("DOMContentLoaded", function () {
                     ids: idsParaExcluir
                 })
             })
-            .then(function (r) {
-                return r.json();
-            })
-            .then(function (r) {
-                var modal = bootstrap.Modal.getInstance(modalExcluirEl);
-                if (modal) modal.hide();
+                .then(function (r) {
+                    return r.json();
+                })
+                .then(function (r) {
+                    var modal = bootstrap.Modal.getInstance(modalExcluirEl);
+                    if (modal) modal.hide();
 
-                if (r.ok) {
-                    if (r.msg && r.msg.indexOf("possuem produtos") >= 0) {
-                        alert(r.msg);
+                    if (r.ok) {
+                        if (r.msg && r.msg.indexOf("possuem produtos") >= 0) {
+                            mostrarAviso(r.msg, "sucesso");
+                            setTimeout(function () {
+                                window.location.reload();
+                            }, 2500);
+                        }
+                        else {
+                            window.location.reload();
+                        }
+                    } else {
+                        exibirMensagemTela(r.msg || "Erro ao excluir marca.", true);
                     }
-                    window.location.reload();
-                } else {
-                    exibirMensagemTela(r.msg || "Erro ao excluir marca.", true);
-                }
-            })
-            .catch(function (e) {
-                console.error(e);
-                exibirMensagemTela("Erro ao tentar excluir a marca.", true);
-            });
+                })
+                .catch(function (e) {
+                    console.log(e);
+                    exibirMensagemTela("Erro ao tentar excluir a marca.", true);
+                });
         });
     }
 

@@ -2,8 +2,7 @@ const Database = require("../db/database");
 
 const banco = new Database();
 
-class ContaReceber
-{
+class ContaReceber {
     #id_recebimento;
     #id_pedido;
     #data_recebimento;
@@ -11,8 +10,7 @@ class ContaReceber
     #forma_pagamento;
     #status;
 
-    constructor(id_recebimento, id_pedido, data_recebimento, valor, forma_pagamento, status = "PENDENTE")
-    {
+    constructor(id_recebimento, id_pedido, data_recebimento, valor, forma_pagamento, status = "PENDENTE") {
         this.#id_recebimento = id_recebimento;
         this.#id_pedido = id_pedido;
         this.#data_recebimento = data_recebimento;
@@ -37,8 +35,7 @@ class ContaReceber
     set forma_pagamento(v) { this.#forma_pagamento = v; }
     set status(v) { this.#status = v; }
 
-    async cadastrar()
-    {
+    async cadastrar() {
         let sql = `insert into tb_contas_receber (id_pedido, valor, forma_pagamento, status)
                    values (?, ?, ?, ?)`;
 
@@ -46,8 +43,7 @@ class ContaReceber
 
         let result = await banco.ExecutaComandoLastInserted(sql, valores);
 
-        if (result)
-        {
+        if (result) {
             this.#id_recebimento = result;
             return true;
         }
@@ -56,8 +52,7 @@ class ContaReceber
     }
 
     // a pessoa voltou e trocou a forma de pagamento enquanto ainda está pendente
-    async atualizarForma()
-    {
+    async atualizarForma() {
         let sql = `update tb_contas_receber
                    set forma_pagamento = ?, valor = ?
                    where id_recebimento = ? and status = 'PENDENTE'`;
@@ -70,8 +65,7 @@ class ContaReceber
     }
 
     // uso da gestão: marca o dinheiro como recebido hoje
-    async confirmar()
-    {
+    async confirmar() {
         let sql = `update tb_contas_receber
                    set status = 'RECEBIDO', data_recebimento = CURDATE()
                    where id_recebimento = ? and status = 'PENDENTE'`;
@@ -82,8 +76,7 @@ class ContaReceber
     }
 
     // usado quando o pedido é cancelado ou expira
-    async cancelarPorPedido(id_pedido)
-    {
+    async cancelarPorPedido(id_pedido) {
         let sql = `update tb_contas_receber
                    set status = 'CANCELADO'
                    where id_pedido = ? and status = 'PENDENTE'`;
@@ -94,8 +87,7 @@ class ContaReceber
     }
 
     // lista para a gestão: pendentes primeiro, depois as mais recentes
-    async listar()
-    {
+    async listar() {
         let sql = `select c.id_recebimento, c.id_pedido, c.data_recebimento, c.valor,
                           c.forma_pagamento, c.status, p.data_pedido
                    from tb_contas_receber c
@@ -108,8 +100,7 @@ class ContaReceber
         return rows;
     }
 
-    async obterPorPedido(id_pedido)
-    {
+    async obterPorPedido(id_pedido) {
         let sql = `select id_recebimento, id_pedido, data_recebimento, valor, forma_pagamento, status
                    from tb_contas_receber
                    where id_pedido = ?
@@ -118,8 +109,7 @@ class ContaReceber
 
         let rows = await banco.ExecutaComando(sql, [id_pedido]);
 
-        if (rows.length > 0)
-        {
+        if (rows.length > 0) {
             let r = rows[0];
 
             return new ContaReceber(

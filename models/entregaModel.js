@@ -2,8 +2,7 @@ const Database = require("../db/database");
 
 const banco = new Database();
 
-class Entrega
-{
+class Entrega {
     #id_entrega;
     #id_pedido;
     #modalidade;
@@ -13,8 +12,7 @@ class Entrega
     #data_conclusao;
     #id_endereco;
 
-    constructor(id_entrega, id_pedido, modalidade, codigo_rastreio, status, data_prevista, data_conclusao, id_endereco)
-    {
+    constructor(id_entrega, id_pedido, modalidade, codigo_rastreio, status, data_prevista, data_conclusao, id_endereco) {
         this.#id_entrega = id_entrega;
         this.#id_pedido = id_pedido;
         this.#modalidade = modalidade;
@@ -46,8 +44,7 @@ class Entrega
     set id_endereco(v) { this.#id_endereco = v; }
 
     // Grava a entrega do pedido; como id_pedido é único, voltar e salvar de novo atualiza
-    async gravar()
-    {
+    async gravar() {
         let sql = `insert into tb_entrega (id_pedido, modalidade, status, id_endereco)
                    values (?, ?, ?, ?)
                    on duplicate key update
@@ -61,8 +58,7 @@ class Entrega
         return result;
     }
 
-    async obterPorPedido(id_pedido)
-    {
+    async obterPorPedido(id_pedido) {
         let sql = `select id_entrega, id_pedido, modalidade, codigo_rastreio, status,
                           data_prevista, data_conclusao, id_endereco
                    from tb_entrega
@@ -70,8 +66,7 @@ class Entrega
 
         let rows = await banco.ExecutaComando(sql, [id_pedido]);
 
-        if (rows.length > 0)
-        {
+        if (rows.length > 0) {
             let r = rows[0];
 
             return new Entrega(

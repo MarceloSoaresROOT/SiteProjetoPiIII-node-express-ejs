@@ -1,18 +1,3 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GreenGo - Gestão de Clientes</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet">
-  <link rel="stylesheet" href="/css/tema-greengo.css">
-  <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-  <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-
   <style>
     body { background: #f6f8f5; }
     .card-soft {
@@ -48,43 +33,6 @@
     }
 
   </style>
-
-</head>
-<body>
-
-<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
-  <div class="container">
-    <a class="navbar-brand fw-bold text-success d-flex align-items-center" href="/">
-      <img src="/imagens-produtos/imagens/img-site/logo-greengo.jpg"
-           alt="Logo GreenGo" width="45" height="45" class="rounded me-2">
-      GreenGo
-    </a>
-    <button class="navbar-toggler" type="button"
-            data-bs-toggle="collapse" data-bs-target="#menuGestao">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="menuGestao">
-      <ul class="navbar-nav ms-auto">
-        <li class="nav-item"><a class="nav-link" href="/">Início</a></li>
-        <li class="nav-item">
-          <a class="nav-link" href="/gestao-produtos">Gestão</a>
-        </li>
-        <% if (funcionarioLogado) { %>
-          <li class="nav-item d-flex align-items-center ms-lg-3">
-            <span class="text-muted small me-2">
-              <i class="bi bi-person-circle"></i>
-              <%= funcionarioLogado.nome %>
-            </span>
-            <a href="/logout"
-               class="btn btn-sm btn-outline-success rounded-pill px-3">
-              <i class="bi bi-box-arrow-right"></i> Sair
-            </a>
-          </li>
-        <% } %>
-      </ul>
-    </div>
-  </div>
-</nav>
 
 <header class="bg-white border-bottom py-4">
   <div class="container text-center">
@@ -152,7 +100,7 @@
                 <i class="bi bi-search text-success"></i>
               </span>
               <input type="text" class="form-control" id="buscaCliente"
-                     placeholder="Digite nome, CPF ou e-mail">
+                     placeholder="Digite nome, CPF, CNPJ ou e-mail">
             </div>
           </div>
 
@@ -172,7 +120,8 @@
           <thead>
             <tr>
               <th>Nome</th>
-              <th>CPF</th>
+              <th>Tipo</th>
+              <th>CPF / CNPJ</th>
               <th>E-mail</th>
               <th>Telefone</th>
               <th>Nascimento</th>
@@ -186,11 +135,18 @@
               <% for (let i = 0; i < lista.length; i++) { %>
                 <tr class="linha-cliente">
                   <td class="fw-semibold"><%= lista[i].nome %></td>
-                  <td><%= lista[i].cpf %></td>
+                  <td>
+                    <% if (lista[i].tipo == "PJ") { %>
+                      <span class="badge text-bg-info">PJ</span>
+                    <% } else { %>
+                      <span class="badge text-bg-light border">PF</span>
+                    <% } %>
+                  </td>
+                  <td><%= lista[i].documento %></td>
                   <td><%= lista[i].email %></td>
                   <td><%= lista[i].telefone ? lista[i].telefone : "-" %></td>
                   <td>
-                    <%= lista[i].nascimento != ""
+                    <%= lista[i].tipo != "PJ" && lista[i].nascimento != ""
                         ? lista[i].nascimento.split("-").reverse().join("/")
                         : "-" %>
                   </td>
@@ -210,22 +166,22 @@
                     <button type="button"
                             class="btn btn-primary btnEditar me-1"
                             data-id="<%= lista[i].id_pessoa %>"
-                            title="Editar cliente">
-                      <i class="fas fa-pen"></i>
+                            title="Editar cliente" aria-label="Editar cliente">
+                      <i class="bi bi-pencil" aria-hidden="true"></i>
                     </button>
                     <button type="button"
                             class="btn btn-danger btnExclusao"
                             data-codigoexclusao="<%= lista[i].id_pessoa %>"
                             data-nome="<%= lista[i].nome %>"
-                            title="Excluir cliente">
-                      <i class="fas fa-trash"></i>
+                            title="Excluir cliente" aria-label="Excluir cliente">
+                      <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                   </td>
                 </tr>
               <% } %>
             <% } else { %>
               <tr>
-                <td colspan="8" class="text-center text-muted py-4">
+                <td colspan="9" class="text-center text-muted py-4">
                   Nenhum cliente cadastrado até o momento.
                 </td>
               </tr>
@@ -237,7 +193,6 @@
   </div>
 
 </main>
-
 
 <!-- Modal adicionar / editar (o mesmo modal serve para os dois) -->
 <div class="modal fade" id="modalAdicionar" tabindex="-1" aria-hidden="true">
@@ -281,28 +236,30 @@
                    placeholder="Repita o e-mail" maxlength="150">
             <div class="invalid-feedback">Os e-mails precisam ser iguais.</div>
           </div>
-          <div class="col-md-6">
-            <label for="cliSenha" class="form-label" id="labelSenha">
-              Senha *
-            </label>
+
+          <div class="col-md-6 bloco-senha">
+            <label for="cliSenha" class="form-label">Senha inicial *</label>
             <input type="password" class="form-control" id="cliSenha"
                    placeholder="Mínimo de 6 caracteres" maxlength="255"
                    autocomplete="new-password">
             <div class="invalid-feedback">
               A senha deve ter pelo menos 6 caracteres.
             </div>
-            <div class="form-text d-none" id="dicaSenha">
-              Deixe em branco para manter a senha atual.
-            </div>
           </div>
-          <div class="col-md-6">
-            <label for="cliSenhaConf" class="form-label" id="labelSenhaConf">
+          <div class="col-md-6 bloco-senha">
+            <label for="cliSenhaConf" class="form-label">
               Confirmar senha *
             </label>
             <input type="password" class="form-control" id="cliSenhaConf"
                    placeholder="Repita a senha" maxlength="255"
                    autocomplete="new-password">
             <div class="invalid-feedback">As senhas precisam ser iguais.</div>
+          </div>
+          <div class="col-12 d-none" id="avisoSenha">
+            <div class="form-text">
+              <i class="bi bi-shield-lock me-1"></i>
+              A senha só pode ser alterada pelo próprio cliente, em "Meu perfil".
+            </div>
           </div>
           <div class="col-md-6">
             <label for="cliTelefone" class="form-label">Telefone</label>
@@ -312,11 +269,33 @@
             <div class="invalid-feedback">Telefone incompleto.</div>
           </div>
 
-          <!-- tb_pessoa_fisica -->
+          <!-- tipo do cliente: PF (CPF) ou PJ (CNPJ) -->
           <div class="col-12">
+            <h6 class="text-success fw-bold mb-0 mt-2">Tipo de cliente</h6>
+          </div>
+          <div class="col-12">
+            <div class="btn-group" role="group" aria-label="Tipo de cliente">
+              <input type="radio" class="btn-check" name="cliTipo"
+                     id="cliTipoPF" value="PF" checked>
+              <label class="btn btn-outline-success" for="cliTipoPF">
+                <i class="bi bi-person me-1"></i>Pessoa física (CPF)
+              </label>
+              <input type="radio" class="btn-check" name="cliTipo"
+                     id="cliTipoPJ" value="PJ">
+              <label class="btn btn-outline-success" for="cliTipoPJ">
+                <i class="bi bi-building me-1"></i>Pessoa jurídica (CNPJ)
+              </label>
+            </div>
+            <div class="form-text d-none" id="avisoTipo">
+              O tipo do cliente não muda depois do cadastro.
+            </div>
+          </div>
+
+          <!-- tb_pessoa_fisica -->
+          <div class="col-12 campos-pf">
             <h6 class="text-success fw-bold mb-0 mt-2">Dados pessoais</h6>
           </div>
-          <div class="col-md-8">
+          <div class="col-md-8 campos-pf">
             <label for="cliNome" class="form-label">Nome completo *</label>
             <input type="text" class="form-control" id="cliNome"
                    placeholder="Digite o nome completo" maxlength="150">
@@ -324,14 +303,14 @@
               Digite somente letras e pelo menos 3 caracteres.
             </div>
           </div>
-          <div class="col-md-4">
+          <div class="col-md-4 campos-pf">
             <label for="cliCpf" class="form-label">CPF *</label>
             <input type="text" class="form-control" id="cliCpf"
                    placeholder="000.000.000-00" maxlength="14"
                    onkeyup="mascara('###.###.###-##',this,event)">
             <div class="invalid-feedback">Informe um CPF válido.</div>
           </div>
-          <div class="col-md-4">
+          <div class="col-md-4 campos-pf">
             <label for="cliNascimento" class="form-label">
               Data de nascimento *
             </label>
@@ -340,6 +319,29 @@
             <div class="invalid-feedback" id="erroData">
               Informe a data de nascimento.
             </div>
+          </div>
+
+          <!-- tb_pessoa_juridica (tipo_cadastro = CLIENTE) -->
+          <div class="col-12 campos-pj d-none">
+            <h6 class="text-success fw-bold mb-0 mt-2">Dados da empresa</h6>
+          </div>
+          <div class="col-md-8 campos-pj d-none">
+            <label for="cliRazao" class="form-label">Razão social *</label>
+            <input type="text" class="form-control" id="cliRazao"
+                   placeholder="Ex: Restaurante Bom Sabor Ltda" maxlength="180">
+            <div class="invalid-feedback">Informe a razão social.</div>
+          </div>
+          <div class="col-md-4 campos-pj d-none">
+            <label for="cliCnpj" class="form-label">CNPJ *</label>
+            <input type="text" class="form-control" id="cliCnpj"
+                   placeholder="00.000.000/0000-00" maxlength="18"
+                   onkeyup="mascara('##.###.###/####-##',this,event)">
+            <div class="invalid-feedback">Informe um CNPJ válido.</div>
+          </div>
+          <div class="col-md-8 campos-pj d-none">
+            <label for="cliFantasia" class="form-label">Nome fantasia</label>
+            <input type="text" class="form-control" id="cliFantasia"
+                   placeholder="Ex: Bom Sabor" maxlength="150">
           </div>
 
           <!-- dados do cliente -->
@@ -477,15 +479,5 @@
   </div>
 </div>
 
-
-<footer class="bg-success text-white text-center py-3 mt-5">
-  <p class="mb-0">GreenGo © 2026</p>
-</footer>
-
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/js/validacao/validacoes.js"></script>
 <script src="/js/validacao/cliente-validacao.js"></script>
-
-</body>
-</html>

@@ -3,10 +3,6 @@ const Database = require("../db/database");
 const banco = new Database();
 
 // Relatório: SITUAÇÃO DOS LOTES
-// Cada objeto é um lote.
-// Mostra se o lote já está em promoção e quanto se perde
-// se ele precisar ser descartado.
-// Fornecedor do lote = fornecedor da compra que criou o lote.
 class RelatorioLotesModel {
 
     #loteId;
@@ -61,13 +57,11 @@ class RelatorioLotesModel {
     get emPromocao() { return this.#emPromocao; }
     set emPromocao(value) { this.#emPromocao = value; }
 
-    // filtros: hoje, inicio e fim (período de VALIDADE),
-    //          estoque (todos / com / zerados),
-    //          id_categoria, id_fornecedor, id_produto
+    // filtros: hoje, inicio e fim, estoque, id_categoria, id_fornecedor, id_produto
     async listar(filtros) {
 
         let valores = [filtros.hoje, filtros.hoje,
-                       filtros.inicio, filtros.fim];
+        filtros.inicio, filtros.fim];
 
         let sqlWhere = ` where l.data_validade >= ?
                            and l.data_validade <= ? `;

@@ -1,9 +1,8 @@
 // Relatórios: botão Imprimir e validação dos filtros
-// (os filtros vão pela URL: o formulário usa method GET)
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // ---------- Imprimir / salvar em PDF ----------
+    // Imprimir / salvar em PDF
     let btnImprimir = document.getElementById("btnImprimir");
     if (btnImprimir != null) {
         btnImprimir.addEventListener("click", function () {
@@ -32,8 +31,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // o calendário da data final não deixa escolher
-    // dia antes da data inicial
+    // o calendário da data final não deixa escolher dia antes da data inicial
     if (inicio != null && fim != null) {
         fim.min = inicio.value;
         inicio.addEventListener("change", function () {

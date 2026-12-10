@@ -25,13 +25,13 @@
         titulo: "Produtos que mais entraram em promoção",
         texto: "Quantas promoções cada produto teve no período e o maior desconto." }
     ]},
-    { titulo: "Perdas", icone: "bi-exclamation-octagon", relatorios: [
-      { url: "/relatorios/descartes", icone: "bi-trash3",
-        titulo: "Descartes no período",
-        texto: "Cada lote descartado, com fornecedor, funcionário, motivo e valor do prejuízo." },
-      { url: "/relatorios/desperdicio", icone: "bi-exclamation-triangle",
-        titulo: "Ranking de desperdício",
-        texto: "Produtos que mais geraram prejuízo com descarte." }
+    { titulo: "Perdas e devoluções", icone: "bi-exclamation-octagon", relatorios: [
+      { url: "/relatorios/perdas", icone: "bi-trash3",
+        titulo: "Perdas (descartes)",
+        texto: "Descartes no período, detalhado por lote ou em ranking de desperdício, com os mesmos filtros." },
+      { url: "/relatorios/devolucoes", icone: "bi-arrow-return-left",
+        titulo: "Devoluções",
+        texto: "Produtos que voltaram ao estoque por desistência da compra, por período, categoria e produto." }
     ]},
     { titulo: "Cadastros", icone: "bi-people", relatorios: [
       { url: "/relatorios/fornecedores", icone: "bi-truck",
@@ -39,7 +39,7 @@
         texto: "Fornecedores com as categorias que já entregaram, com filtro por categoria." },
       { url: "/relatorios/pessoas", icone: "bi-person-vcard",
         titulo: "Lista de pessoas",
-        texto: "Clientes e funcionários, com filtro por tipo e busca por nome." }
+        texto: "Clientes (pessoa física e jurídica) e funcionários, com endereço, filtro por tipo e busca por nome." }
     ]}
   ];
 %>

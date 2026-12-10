@@ -1,8 +1,7 @@
 const PromocaoModel = require("../models/promocaoModel");
 const ItemPromocaoModel = require("../models/itemPromocaoModel");
 
-// Data de hoje no formato do banco (AAAA-MM-DD),
-// no fuso do computador que roda o servidor
+// Data de hoje no formato do banco, no fuso do computador que roda o servidor
 function hojeISO() {
     let d = new Date();
     let ano = d.getFullYear();
@@ -18,8 +17,6 @@ function dataValida(texto) {
 class promocaoController {
 
     // GET /promocoes
-    // GET /promocoes?lote=ID  (vem do relatório de
-    //                          lotes a vencer)
     async promocaoView(req, res) {
 
         let hoje = hojeISO();
@@ -30,63 +27,76 @@ class promocaoController {
 
         let loteSelecionado = parseInt(req.query.lote) || 0;
 
+        // filtro inicial: lotes que vencem nos próximos 7 dias
+        let ate = new Date();
+        ate.setDate(ate.getDate() + 7);
+        let ateSugerido = ate.getFullYear() + "-" +
+            String(ate.getMonth() + 1).padStart(2, "0") + "-" +
+            String(ate.getDate()).padStart(2, "0");
+
         res.render("promocoes/promocao", {
             lotes,
             promocoes,
             hoje,
+            ateSugerido,
             loteSelecionado
         });
     }
 
-    // POST /promocoes/gravar  (JSON)
-    // { descricao, percentual, data_inicio, data_fim,
-    //   itens: [ { id_lote, quantidade,
-    //              preco_promocional } ] }
+    // POST /promocoes/gravar
     async gravar(req, res) {
 
         let hoje = hojeISO();
 
         let descricao = String(req.body.descricao || "")
             .trim();
-        let percentual = Number(req.body.percentual);
         let inicio = String(req.body.data_inicio || "");
         let fim = String(req.body.data_fim || "");
         let itensRecebidos = req.body.itens;
 
-        if (descricao == "" || descricao.length > 200) {
-            return res.send({ ok: false,
-                msg: "Informe a descrição da promoção " +
-                     "(até 200 caracteres)." });
+        // descrição é opcional (até 200 caracteres)
+        if (descricao.length > 200) {
+            return res.send({
+                ok: false,
+                msg: "A descrição pode ter até " +
+                    "200 caracteres."
+            });
         }
 
-        // menor que 100: com 100% o preço seria zero
-        if (!(percentual > 0 && percentual < 100)) {
-            return res.send({ ok: false,
-                msg: "O desconto deve ser maior que 0% " +
-                     "e menor que 100%." });
+        // sem descrição: usa o período (ex.: "Promoção de 10/12/2026 a 13/12/2026")
+        if (descricao == "" && dataValida(inicio) && dataValida(fim)) {
+            descricao = "Promoção de " +
+                inicio.split("-").reverse().join("/") + " a " +
+                fim.split("-").reverse().join("/");
         }
 
-        // regra 2
         if (!dataValida(inicio) || inicio < hoje) {
-            return res.send({ ok: false,
+            return res.send({
+                ok: false,
                 msg: "A data de início deve ser hoje " +
-                     "ou uma data futura." });
+                    "ou uma data futura."
+            });
         }
 
         if (!dataValida(fim) || fim < inicio) {
-            return res.send({ ok: false,
+            return res.send({
+                ok: false,
                 msg: "A data de fim deve ser igual ou " +
-                     "depois da data de início." });
+                    "depois da data de início."
+            });
         }
 
         if (!Array.isArray(itensRecebidos)
             || itensRecebidos.length == 0) {
-            return res.send({ ok: false,
-                msg: "Selecione pelo menos um lote." });
+            return res.send({
+                ok: false,
+                msg: "Selecione pelo menos um lote."
+            });
         }
 
         let itens = [];
         let lotesUsados = [];
+        let maiorPercentual = 0;
 
         for (let i = 0; i < itensRecebidos.length; i++) {
 
@@ -95,42 +105,58 @@ class promocaoController {
 
             let idLote = parseInt(it.id_lote);
             let qtd = Number(it.quantidade);
-            let preco = Number(it.preco_promocional);
+            let percentual = Number(it.percentual);
 
             if (!(idLote > 0)) {
-                return res.send({ ok: false,
-                    msg: n + "lote inválido." });
+                return res.send({
+                    ok: false,
+                    msg: n + "lote inválido."
+                });
             }
 
             if (lotesUsados.includes(idLote)) {
-                return res.send({ ok: false,
-                    msg: n + "lote repetido." });
+                return res.send({
+                    ok: false,
+                    msg: n + "lote repetido."
+                });
             }
             lotesUsados.push(idLote);
 
-            // regra 1 (o máximo é conferido no model)
             if (!Number.isInteger(qtd) || qtd < 1) {
-                return res.send({ ok: false,
+                return res.send({
+                    ok: false,
                     msg: n + "a quantidade deve ser um " +
-                         "número inteiro de 1 até o " +
-                         "estoque do lote." });
+                        "número inteiro de 1 até o " +
+                        "estoque do lote."
+                });
             }
 
-            if (!(preco > 0)) {
-                return res.send({ ok: false,
-                    msg: n + "o preço promocional deve " +
-                         "ser maior que zero." });
+            // com 100% o preço seria zero
+            if (!(percentual >= 1 && percentual <= 99)) {
+                return res.send({
+                    ok: false,
+                    msg: n + "o desconto deve ser de " +
+                        "1% a 99%."
+                });
             }
 
-            itens.push(new ItemPromocaoModel(
-                idLote, 0, "", "", "", qtd, 0,
-                Math.round(preco * 100) / 100
-            ));
+            percentual = Math.round(percentual * 100) / 100;
+            if (percentual > maiorPercentual) {
+                maiorPercentual = percentual;
+            }
+
+            let item = new ItemPromocaoModel(
+                idLote, 0, "", "", "", qtd, 0, 0
+            );
+            item.percentual = percentual;
+            itens.push(item);
         }
 
+        // tb_promocao guarda o maior %
+        let percentual = maiorPercentual;
+
         let promo = new PromocaoModel(
-            0, descricao,
-            Math.round(percentual * 100) / 100,
+            0, descricao, percentual,
             inicio, fim, itens
         );
 
@@ -140,7 +166,7 @@ class promocaoController {
             res.send({
                 ok: true,
                 msg: "Promoção nº " + id + " criada com " +
-                     itens.length + " lote(s)!"
+                    itens.length + " lote(s)!"
             });
         }
         catch (erro) {
@@ -148,15 +174,15 @@ class promocaoController {
                 return res.send({
                     ok: false,
                     msg: erro.mensagemUsuario +
-                         " Nada foi gravado."
+                        " Nada foi gravado."
                 });
             }
 
-            console.error(erro);
+            console.log(erro);
             res.send({
                 ok: false,
                 msg: "Erro ao gravar a promoção. " +
-                     "Nada foi gravado."
+                    "Nada foi gravado."
             });
         }
     }
@@ -167,8 +193,10 @@ class promocaoController {
         let id = parseInt(req.body.id);
 
         if (!(id > 0)) {
-            return res.send({ ok: false,
-                msg: "Promoção inválida." });
+            return res.send({
+                ok: false,
+                msg: "Promoção inválida."
+            });
         }
 
         let promo = new PromocaoModel();
@@ -188,8 +216,10 @@ class promocaoController {
         let id = parseInt(req.params.id);
 
         if (!(id > 0)) {
-            return res.send({ ok: false,
-                msg: "Promoção inválida." });
+            return res.send({
+                ok: false,
+                msg: "Promoção inválida."
+            });
         }
 
         let promo = new PromocaoModel();

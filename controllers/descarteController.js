@@ -1,5 +1,6 @@
 const DescarteModel = require("../models/descarteModel");
 const ItemDescarteModel = require("../models/itemDescarteModel");
+const DevolucaoModel = require("../models/DevolucaoModel");
 
 // Data de hoje (AAAA-MM-DD) no fuso do servidor Node
 function hojeISO() {
@@ -12,46 +13,42 @@ function hojeISO() {
 
 class descarteController {
 
-    // GET /descartes
-    // GET /descartes?lote=ID  (vem do relatório
-    //                          Situação dos lotes)
+    // GET /descartes   (tela Descarte / Devolução)
     async descarteView(req, res) {
 
         let descarte = new DescarteModel();
+        let devolucao = new DevolucaoModel();
 
         let lotes = await descarte.listarLotesComEstoque(
             hojeISO()
         );
         let descartes = await descarte.listarDescartes();
+        let pedidos = await devolucao.listarPedidosDevolviveis();
+        let devolucoes = await devolucao.listarDevolucoes();
 
         res.render("descartes/descarte", {
             lotes,
             descartes,
+            pedidos,
+            devolucoes,
             motivos: ItemDescarteModel.MOTIVOS,
-            loteSelecionado: parseInt(req.query.lote) || 0
+            loteSelecionado: parseInt(req.query.lote) || 0,
+            aba: req.query.aba == "devolucao" ? "devolucao" : "descarte"
         });
     }
 
-    // POST /descartes/gravar  (JSON)
-    // { observacao_geral, itens: [ { id_lote,
-    //   quantidade, motivo, observacao } ] }
+    // POST /descartes/gravar
     async gravar(req, res) {
 
-        let obsGeral = String(req.body.observacao_geral || "")
-            .trim();
         let itensRecebidos = req.body.itens;
-
-        if (obsGeral.length > 255) {
-            return res.send({ ok: false,
-                msg: "A observação geral pode ter " +
-                     "até 255 caracteres." });
-        }
 
         if (!Array.isArray(itensRecebidos)
             || itensRecebidos.length == 0) {
-            return res.send({ ok: false,
+            return res.send({
+                ok: false,
                 msg: "Adicione pelo menos um lote " +
-                     "ao descarte." });
+                    "ao descarte."
+            });
         }
 
         let itens = [];
@@ -68,41 +65,55 @@ class descarteController {
             let obs = String(it.observacao || "").trim();
 
             if (!(idLote > 0)) {
-                return res.send({ ok: false,
-                    msg: n + "selecione o lote." });
+                return res.send({
+                    ok: false,
+                    msg: n + "selecione o lote."
+                });
             }
 
             if (lotesUsados.includes(idLote)) {
-                return res.send({ ok: false,
+                return res.send({
+                    ok: false,
                     msg: n + "o mesmo lote foi " +
-                         "adicionado duas vezes." });
+                        "adicionado duas vezes."
+                });
             }
             lotesUsados.push(idLote);
 
-            // regra 6 (o máximo é conferido no model)
             if (!Number.isInteger(qtd) || qtd < 1) {
-                return res.send({ ok: false,
+                return res.send({
+                    ok: false,
                     msg: n + "a quantidade deve ser um " +
-                         "número inteiro maior que zero." });
+                        "número inteiro maior que zero."
+                });
             }
 
-            // regra 3: lista fixa de motivos
             if (!ItemDescarteModel.MOTIVOS.includes(motivo)) {
-                return res.send({ ok: false,
-                    msg: n + "selecione o motivo." });
+                return res.send({
+                    ok: false,
+                    msg: n + "selecione o motivo."
+                });
             }
 
-            // regra 4
+            // a observação só vale para o motivo "Outro"
+            if (motivo != "Outro") {
+                obs = "";
+            }
+
             if (motivo == "Outro" && obs == "") {
-                return res.send({ ok: false,
+                return res.send({
+                    ok: false,
                     msg: n + "informe a observação " +
-                         "quando o motivo for Outro." });
+                        "quando o motivo for Outro."
+                });
             }
 
             if (obs.length > 255) {
-                return res.send({ ok: false,
+                return res.send({
+                    ok: false,
                     msg: n + "a observação pode ter " +
-                         "até 255 caracteres." });
+                        "até 255 caracteres."
+                });
             }
 
             itens.push(new ItemDescarteModel(
@@ -111,11 +122,10 @@ class descarteController {
             ));
         }
 
-        // regra 8: funcionário logado
         let idFuncionario = req.session.funcionario.id_pessoa;
 
         let descarte = new DescarteModel(
-            0, idFuncionario, obsGeral, itens
+            0, idFuncionario, "", itens
         );
 
         try {
@@ -124,7 +134,7 @@ class descarteController {
             res.send({
                 ok: true,
                 msg: "Descarte nº " + id + " registrado! " +
-                     "Estoque atualizado."
+                    "Estoque atualizado."
             });
         }
         catch (erro) {
@@ -132,15 +142,15 @@ class descarteController {
                 return res.send({
                     ok: false,
                     msg: erro.mensagemUsuario +
-                         " Nada foi gravado."
+                        " Nada foi gravado."
                 });
             }
 
-            console.error(erro);
+            console.log(erro);
             res.send({
                 ok: false,
                 msg: "Erro ao gravar o descarte. " +
-                     "Nada foi gravado."
+                    "Nada foi gravado."
             });
         }
     }
@@ -151,8 +161,10 @@ class descarteController {
         let id = parseInt(req.params.id);
 
         if (!(id > 0)) {
-            return res.send({ ok: false,
-                msg: "Descarte inválido." });
+            return res.send({
+                ok: false,
+                msg: "Descarte inválido."
+            });
         }
 
         let descarte = new DescarteModel();
